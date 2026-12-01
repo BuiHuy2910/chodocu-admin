@@ -13,6 +13,31 @@ PU.modules.settings = (function () {
 
   const inputIdOf = key => `setting-${key}`;
 
+  // Tên dễ đọc của các khoá hay dùng (khoá gốc vẫn hiện bên dưới để đối chiếu với DB)
+  const LABELS = {
+    platform_fee_rate: 'Tỷ lệ phí sàn cơ bản (0.05 = 5%)',
+    min_platform_fee: 'Phí sàn tối thiểu (VNĐ)',
+    max_platform_fee: 'Phí sàn tối đa (VNĐ, 0 = không giới hạn)',
+    fee_round_step: 'Bước làm tròn phí sàn (VNĐ, 0 = không làm tròn)',
+    fee_enabled: 'Thu phí sàn (true = bật, false = miễn phí)',
+    min_wallet_balance_to_post: 'Số dư tối thiểu để đăng bài bán (VNĐ, 0 = tắt)',
+    order_auto_cancel_hours: 'Tự huỷ đơn chờ người bán sau (giờ, 0 = tắt)',
+    post_require_approval: 'Bài đăng phải chờ duyệt (true / false)'
+  };
+
+  const labelOf = key => (Object.prototype.hasOwnProperty.call(LABELS, key) ? LABELS[key] : '');
+
+  // Khoá đã bỏ khỏi backend khi chuyển sang mô hình người bán chịu 100% phí và ví không rút ra được.
+  // Ẩn đi nếu DB chưa chạy migration xoá dòng, để admin không sửa nhầm cấu hình không còn tác dụng.
+  const RETIRED_KEYS = ['fee_payer', 'min_withdraw_amount'];
+
+  function renderList(box, settings) {
+    const visible = (settings || []).filter(s => s && !RETIRED_KEYS.includes(s.key));
+    box.innerHTML = visible.length
+      ? visible.map(settingRow).join('')
+      : ui.emptyState('Chưa có cấu hình', '', 'tune');
+  }
+
   async function load() {
     $('connApi').textContent = cfg.API_BASE.startsWith('/') && typeof location !== 'undefined'
       ? location.origin + cfg.API_BASE
@@ -23,9 +48,7 @@ PU.modules.settings = (function () {
     const cached = http.peek('/admin/settings');
     if (cached) {
       setConnectionStatus('ok');
-      box.innerHTML = cached.length
-        ? cached.map(settingRow).join('')
-        : ui.emptyState('Chưa có cấu hình', '', 'tune');
+      renderList(box, cached);
     } else {
       setConnectionStatus('pending');
       box.innerHTML = ui.skeleton(3);
@@ -34,9 +57,7 @@ PU.modules.settings = (function () {
     try {
       const settings = (await http.get('/admin/settings')) || [];
       setConnectionStatus('ok');
-      box.innerHTML = settings.length
-        ? settings.map(settingRow).join('')
-        : ui.emptyState('Chưa có cấu hình', '', 'tune');
+      renderList(box, settings);
     } catch (e) {
       setConnectionStatus('err');
       if (!cached) box.innerHTML = ui.emptyState('Không tải được cài đặt', e.message, 'error');
@@ -59,9 +80,11 @@ PU.modules.settings = (function () {
   }
 
   function settingRow(s) {
+    const label = labelOf(s.key);
     return `
       <div class="pu-setting">
         <div class="pu-setting__main">
+          ${label ? `<div class="pu-setting__name">${esc(label)}</div>` : ''}
           <div class="pu-setting__key">${esc(s.key)}</div>
           <div class="pu-setting__desc">${esc(s.description || '')}</div>
           <div class="pu-setting__meta">Cập nhật: ${esc(ui.fmtDate(s.updatedAt))} · bởi ${esc(s.updatedBy || 'Hệ thống')}</div>
@@ -74,12 +97,20 @@ PU.modules.settings = (function () {
   }
 
   async function save(key) {
-    const value = $(inputIdOf(key)).value.trim();
+    const field = $(inputIdOf(key));
+    let value = field.value.trim();
     if (value === '') return ui.toast('Giá trị không được để trống.', 'warn');
+    // Cài đặt tiền (phí tối thiểu / tối đa, bước làm tròn, số dư đăng bài): "50.000" / "50k" → "50000"
+    const money = PU.financial.moneySetting(key, value);
+    if (money && money.error) {
+      field.focus();
+      return ui.toast(money.error, 'warn');
+    }
+    if (money) value = money.value;
     try {
       await http.put(`/admin/settings/${encodeURIComponent(key)}`, { value });
-      ui.toast(`Đã lưu cấu hình "${key}".`, 'ok');
-      PU.router.invalidate('financial');
+      ui.toast(`Đã lưu cấu hình "${labelOf(key) || key}".`, 'ok');
+      PU.router.invalidate('financial', 'wallets');
       load();
     } catch (e) {
       ui.toast(e.message, 'error');

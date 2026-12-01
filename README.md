@@ -1,4 +1,4 @@
-# Chợ Đồ Cũ Admin — v3.0
+# Chợ Đồ Cũ Admin — v3.1
 
 Trang quản trị (static, không cần build) cho **Chợ Đồ Cũ** — chợ đồ cũ sinh viên, "Cũ người mới ta".
 Dùng **REST API của backend Spring Boot** (`/api/**`).
@@ -42,7 +42,8 @@ chodocu-admin/
     ├── app.js                 # Khởi động: gắn sự kiện chung (form đăng nhập, Esc…), khôi phục phiên
     ├── core/
     │   ├── http.js            # fetch: gắn Bearer token, bóc ApiResponse{data}, chuẩn hoá lỗi, 401 → đăng xuất
-    │   ├── ui.js              # định dạng tiền/ngày, badge, ảnh/avatar, lịch sử, toast, modal, trạng thái rỗng
+    │   ├── ui.js              # định dạng / đọc số tiền, badge, ảnh/avatar, toast, modal, sao chép,
+    │   │                      #   formDialog (hộp thoại nhập → xác nhận → gửi dùng cho mọi thao tác tiền)
     │   ├── product.js         # đọc trường của tin đăng (ảnh, danh mục, trường, người bán, thời gian chờ…)
     │   ├── lightbox.js        # xem ảnh cỡ lớn (← → Esc)
     │   ├── auth.js            # đăng nhập / đăng xuất / khôi phục phiên (GET /auth/me), ẩn mục theo vai trò
@@ -53,11 +54,13 @@ chodocu-admin/
         ├── pending-view.js    # Duyệt bài: chỉ dựng HTML (hàng chờ, cột chi tiết, thẻ người bán…)
         ├── pending-checks.js  # Duyệt bài: kiểm tra tự động (thiếu ảnh, giá lạ, SĐT trong mô tả, tin trùng…)
         ├── products.js        # bảng sản phẩm, chi tiết + lịch sử, ẩn / hiện lại, nhật ký duyệt
-        ├── orders.js          # đơn hàng + can thiệp trạng thái
-        ├── financial.js       # phí sàn, bậc phí, giao dịch
+        ├── orders.js          # đơn hàng: can thiệp trạng thái (giữ / thu / trả lại phí sàn), miễn phí sàn
+        ├── wallets.js         # ví trả trước của người dùng, nạp / trừ tiền thủ công, ví doanh thu sàn, đối soát
+        ├── deposits.js        # duyệt / từ chối lệnh nạp VietQR
+        ├── financial.js       # phí sàn (người bán trả), bậc phí, thử tính phí, số dư tối thiểu để đăng bài, giao dịch
         ├── users.js           # khoá / mở khoá tài khoản, đổi vai trò
         ├── reports.js         # xử lý báo cáo vi phạm
-        └── settings.js        # platform_settings
+        └── settings.js        # platform_settings (kèm tên dễ đọc, ẩn khoá đã bỏ)
 ```
 
 ## Quy ước code
@@ -92,9 +95,10 @@ Phần tử HTML có thuộc tính `data-admin-only` bị ẩn với Moderator (
 
 | Mục | Admin | Moderator |
 |---|---|---|
-| Tổng quan | ✔ (kèm tổng phí sàn) | ✔ (không có ô phí sàn) |
+| Tổng quan | ✔ (kèm phí sàn + doanh thu ví sàn) | ✔ (không có ô tiền) |
 | Duyệt bài đăng, Sản phẩm, Báo cáo vi phạm | ✔ | ✔ (không có nút **Xoá tin**) |
 | Đơn hàng | ✔ | ẩn |
+| Ví người dùng, Nạp tiền VietQR | ✔ | ẩn |
 | Tài chính & phí sàn | ✔ | ẩn |
 | Người dùng | ✔ | ẩn |
 | Cài đặt | ✔ | ẩn |
@@ -134,8 +138,55 @@ ví dụ `16/11/2026 21:03`) và `createdAtIso` chuẩn ISO có `Z` (ví dụ `2
 | `K` / `↑` | Tin trước |
 | `X` | Tick / bỏ tick tin đang xem (cho thao tác hàng loạt) |
 | `Ctrl` + `Enter` | Gửi lý do từ chối (trong hộp lý do) |
-| `Esc` | Đóng lightbox → hộp thoại → ngăn kéo chi tiết |
+| `Esc` | Đóng lightbox → hộp thoại trên cùng (mỗi lần một hộp) → ngăn kéo chi tiết |
 | `←` / `→` | Ảnh trước / sau (trong lightbox) |
+
+## Ví & tiền (chỉ Admin)
+
+**Mô hình**: người mua trả tiền hàng **trực tiếp** cho người bán (tiền mặt / chuyển khoản giữa hai bên),
+sàn **không giữ tiền hộ** giữa người mua và người bán. Ví là số dư **trả trước**:
+
+- Tiền vào ví: nạp VietQR (admin duyệt) và admin cộng tiền. Tiền ra khỏi ví: phí sàn và admin trừ tiền.
+  Số dư không rút ra ngân hàng được.
+- Đăng bài bán cần số dư khả dụng ≥ `min_wallet_balance_to_post` (mặc định 50.000đ; Admin / Moderator
+  và tin tặng miễn phí được miễn). Đổi ngưỡng ở mục **Tài chính & phí sàn**.
+- **Người bán chịu 100% phí sàn**, phí chốt lúc tạo đơn: **giữ** từ ví người bán khi chấp nhận đơn
+  (`FEE_HOLD`), **trừ hẳn** và cộng vào ví doanh thu sàn khi đơn hoàn tất (`PLATFORM_FEE`),
+  **trả lại** nếu đơn bị huỷ / từ chối (`FEE_RELEASE`). Người mua trả đúng giá, không trả thêm gì cho sàn.
+
+Mọi thao tác tiền mở cùng một kiểu hộp thoại: **nhập → xem lại tác động → xác nhận**.
+Lỗi từ backend hiện ngay trong hộp (không đóng hộp, giữ nguyên dữ liệu đã gõ); đang gửi thì khoá nút.
+Trong hộp: `Enter` (ô một dòng) hoặc `Ctrl` + `Enter` (ô nhiều dòng) = bấm nút chính.
+
+- **Ví người dùng**: số dư khả dụng / phí sàn đang giữ của từng người, điều kiện đăng bài bán, lịch sử biến động
+  (Nạp tiền VietQR, Giữ phí sàn, Trả lại phí sàn, Phí sàn, Admin cộng tiền, Admin trừ tiền; loại khác hiện nhãn
+  backend trả về). Mở nhanh bằng cách bấm tên người dùng ở mục Đơn hàng / Nạp tiền, hoặc nút ví ở mục Người dùng.
+- **Nạp / trừ tiền thủ công**: 1.000đ – 50.000.000đ, lý do bắt buộc (5–300 ký tự, gửi kèm thông báo
+  cho người dùng), không trừ quá số dư khả dụng. Mỗi lần xác nhận gửi kèm `requestId`: bấm lại sau
+  lỗi mạng dùng lại đúng mã cũ nên backend không ghi 2 lần.
+- **Nạp tiền VietQR**: đối chiếu sao kê → **Duyệt** và nhập số tiền thực nhận (mặc định bằng số yêu cầu),
+  hoặc **Từ chối** kèm lý do. Lệnh quá hạn / đã từ chối vẫn duyệt lại được nếu tiền về muộn;
+  lệnh đã duyệt không cộng lần 2.
+- **Đơn hàng**: chỉ hiện nút hợp lệ với trạng thái hiện tại (theo `ADMIN_TRANSITIONS` ở backend):
+  đơn chờ → chấp nhận / từ chối thay người bán hoặc huỷ; đơn đã chấp nhận → hoàn tất / tranh chấp / huỷ;
+  đơn tranh chấp → tiếp tục giao dịch / hoàn tất / huỷ. Backend còn cho từ chối đơn đã chấp nhận / tranh chấp,
+  tác động giống huỷ nên giao diện chỉ có nút Huỷ ở hai trạng thái đó.
+  Hộp xác nhận mô tả trước tác động lên phí sàn ở ví người bán: giữ phí khi chấp nhận thay người bán,
+  thu phí từ khoản đã giữ khi hoàn tất (đơn chưa giữ phí thì trừ thẳng số dư khả dụng), **Miễn phí sàn**
+  (trả lại phí đã giữ), trả lại phí khi huỷ / từ chối. Tiền hàng không đi qua sàn nên không có thao tác
+  hoàn tiền đơn; cần bù phí cho người bán thì dùng **Cộng tiền** ở mục Ví (lý do bắt buộc).
+- **Ví doanh thu sàn**: phí sàn thực thu (trừ từ ví người bán khi đơn hoàn tất) và sổ thu phí.
+  Khác ô "Phí sàn theo sổ đơn" ở Tổng quan / Tài chính: sổ đơn ghi cả phí của đơn cũ chưa từng thu qua ví.
+- **Tài chính & phí sàn**: tỷ lệ cơ bản, phí tối thiểu / tối đa, bước làm tròn, bật / tắt thu phí, bậc phí,
+  số dư tối thiểu để đăng bài bán. Ô mô phỏng và **Thử với giá khác** (`GET /admin/fee/preview`) hiện
+  người mua trả bao nhiêu (= giá đơn) và ví người bán bị trừ bao nhiêu (= phí sàn).
+  Ô tiền (ở đây, trong hộp bậc phí và các khoá tiền ở mục **Cài đặt**) nhận `50.000`, `50,000`, `50000`, `50k`
+  và luôn gửi số nguyên (`50000`): backend đọc chuỗi `"50.000"` thành 50đ nên không bao giờ gửi nguyên chữ.
+  Phí tối đa 0 = không giới hạn, bước làm tròn 0 = không làm tròn, số dư đăng bài 0 = tắt.
+  Tỷ lệ hiện tới 2 chữ số lẻ (1,25% hiện `1.25%`, không làm tròn thành 1.3%).
+- **Đối soát toàn hệ thống**: tổng tiền vào (nạp VietQR + admin cộng) − tổng tiền ra (admin trừ) phải bằng
+  Σ số dư khả dụng + Σ phí sàn đang giữ + số dư ví sàn. Lệch thì mục Ví hiện cảnh báo đỏ kèm số liệu.
+- Khoá cài đặt `fee_payer` và `min_withdraw_amount` đã bỏ khỏi backend; nếu DB còn dòng cũ, mục **Cài đặt** ẩn đi.
 
 ## API đang dùng
 
@@ -148,8 +199,11 @@ ví dụ `16/11/2026 21:03`) và `createdAtIso` chuẩn ISO có `Z` (ví dụ `2
 | Kiểm duyệt | `PUT /admin/products/{id}/approve`, `PUT /admin/products/{id}/reject` `{reason}` |
 | Hàng loạt | `PUT /admin/products/bulk-approve` `{ids}`, `PUT /admin/products/bulk-reject` `{ids, reason}` → `{processed, skipped}` |
 | Lịch sử | `GET /admin/products/{id}/logs`, `GET /admin/moderation-logs?page=&size=` |
-| Đơn hàng | `GET /admin/orders?page=&size=&status=&keyword=`, `PUT /admin/orders/{id}/status` `{status, note}` |
-| Phí sàn & GD | `GET /admin/financial?page=&size=` (gộp bậc phí + mô phỏng + trang GD), `GET /admin/transactions?page=&size=`, `GET/POST/PUT/DELETE /admin/fee-tiers`, `GET /admin/fee/preview?amount=` |
-| Cài đặt | `GET /admin/settings`, `PUT /admin/settings/{key}` `{value}` |
+| Đơn hàng | `GET /admin/orders?page=&size=&status=&keyword=`, `PUT /admin/orders/{id}/status` `{status, note, waiveFee}` |
+| Ví người dùng | `GET /admin/wallets?page=&size=&keyword=` (kèm `meta` tổng quan), `GET /admin/wallets/overview`, `GET /admin/wallets/{userId}`, `GET /admin/wallets/{userId}/transactions?page=&size=`, `POST /admin/wallets/{userId}/adjust` `{direction: CREDIT\|DEBIT, amount, reason, requestId}` |
+| Ví doanh thu sàn | `GET /admin/platform-wallet`, `GET /admin/platform-wallet/transactions?page=&size=` |
+| Nạp tiền | `GET /admin/deposits?page=&size=&status=&keyword=`, `PUT /admin/deposits/{id}/approve` `{amount, note}`, `PUT /admin/deposits/{id}/reject` `{note}` |
+| Phí sàn & GD | `GET /admin/financial?page=&size=` (gộp bậc phí + mô phỏng + trang GD), `GET /admin/transactions?page=&size=`, `GET/POST/PUT/DELETE /admin/fee-tiers`, `GET /admin/fee/preview?amount=` (ô "Thử với giá khác") |
+| Cài đặt | `GET /admin/settings`, `PUT /admin/settings/{key}` `{value}` (mục Tài chính dùng `platform_fee_rate`, `min_platform_fee`, `max_platform_fee`, `fee_round_step`, `fee_enabled`, `min_wallet_balance_to_post`) |
 | Người dùng | `GET /admin/users?page=&size=&role=&keyword=`, `PUT /admin/users/{id}/toggle-active`, `PUT /admin/users/{id}/role` `{role}` |
 | Báo cáo | `GET /admin/reports?page=&size=&status=&keyword=`, `PUT /admin/reports/{id}/resolve` `{action, note}` |

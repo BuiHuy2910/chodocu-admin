@@ -14,12 +14,12 @@
     });
   }
 
-  // Esc đóng lớp trên cùng trước: hộp thoại → ngăn kéo chi tiết → sidebar
+  // Esc đóng lớp trên cùng trước: hộp thoại trên cùng → ngăn kéo chi tiết → sidebar
   // (lightbox tự xử lý Esc của riêng nó)
   function bindEscape() {
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      if (ui.anyModalOpen()) return ui.closeAllModals();
+      if (ui.anyModalOpen()) return ui.closeTopModal();
       PU.pending.closeDrawer();
       ui.closeSidebar();
     });

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* =============================================================================
    Đóng gói tài nguyên tĩnh cho môi trường VPS / Cloudflare CDN (không cần npm install):
-   - Gộp & nén nhẹ 18 file JS → dist/app.min.js
+   - Gộp & nén nhẹ các file JS trong JS_FILES (đúng thứ tự nạp) → dist/app.min.js
    - Nén CSS → dist/admin.min.css
    - Tự gắn mã băm (content hash ?v=...) vào index.html để cache dài hạn 1 năm (immutable)
    Chạy: node scripts/build.js
@@ -28,6 +28,7 @@ const JS_FILES = [
   'js/modules/pending.js',
   'js/modules/products.js',
   'js/modules/orders.js',
+  'js/modules/wallets.js',
   'js/modules/deposits.js',
   'js/modules/financial.js',
   'js/modules/users.js',
@@ -36,8 +37,12 @@ const JS_FILES = [
   'js/app.js'
 ];
 
+// Tăng giá trị này khi CDN lỡ cache nhầm nội dung cũ dưới URL ?v= mới (vd. nginx open_file_cache còn giữ
+// file cũ lúc Cloudflare kéo về): mọi mã ?v= đổi theo mà không cần sửa nội dung bundle.
+const CACHE_EPOCH = '2';
+
 function shortHash(content) {
-  return crypto.createHash('sha256').update(content).digest('hex').slice(0, 10);
+  return crypto.createHash('sha256').update(`${CACHE_EPOCH}\n${content}`).digest('hex').slice(0, 10);
 }
 
 function minifyCss(css) {

@@ -73,8 +73,12 @@ PU.auth = (function () {
     $('sidebarAvatar').innerHTML = ui.avatar(name, user && user.avatarUrl, 'md');
   }
 
+  // Ẩn mục chỉ dành cho Admin. Phải đồng bộ cả class html.is-moderator do script
+  // trong <head> gắn lúc tải trang: nếu không gỡ, Moderator đăng xuất rồi Admin đăng nhập
+  // (không tải lại trang) sẽ vẫn bị CSS ẩn hết mục quản trị.
   function applyRoleVisibility(role) {
     const hide = role === 'MODERATOR';
+    document.documentElement.classList.toggle('is-moderator', hide);
     document.querySelectorAll('[data-admin-only]').forEach(el => el.classList.toggle('hidden', hide));
   }
 

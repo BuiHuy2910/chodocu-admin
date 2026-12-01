@@ -110,6 +110,9 @@ PU.modules.users = (function () {
     const locked = u.active === false;
     return `
       <div class="pu-row-actions">
+        <button class="pu-btn pu-btn--icon pu-btn--ghost" title="Ví & lịch sử giao dịch" aria-label="Xem ví" onclick="PU.wallets.open(${id})">
+          <span class="material-symbols-outlined">account_balance_wallet</span>
+        </button>
         <button class="pu-btn pu-btn--icon ${locked ? 'pu-btn--success' : 'pu-btn--warn'}"
                 title="${locked ? 'Mở khoá tài khoản' : 'Khoá tài khoản'}"
                 aria-label="${locked ? 'Mở khoá tài khoản' : 'Khoá tài khoản'}" onclick="PU.users.toggleActive(${id})">

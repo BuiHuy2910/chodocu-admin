@@ -444,6 +444,9 @@ button:focus-visible, select:focus-visible, input[type="checkbox"]:focus-visible
   border: 1px dashed var(--border-strong);
   border-radius: var(--r-md);
 }
+/* Ô thử tính phí với giá bất kỳ (gọi /admin/fee/preview) */
+.pu-simulate__calc { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-strong); }
+.pu-simulate__calc .pu-inline { max-width: 360px; }
 
 /* Table */
 .pu-table-wrap { overflow-x: auto; }
@@ -565,6 +568,8 @@ button.pu-thumb { cursor: pointer; }
 .pu-setting { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-alt); }
 .pu-setting + .pu-setting { margin-top: 8px; }
 .pu-setting__main { min-width: 0; flex: 1; }
+.pu-setting__name { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+.pu-setting__name + .pu-setting__key { font-weight: 500; color: var(--ink-3); }
 .pu-setting__key { font-family: var(--mono); font-size: 12px; font-weight: 600; }
 .pu-setting__desc { font-size: 11px; color: var(--ink-3); margin-top: 2px; }
 .pu-setting__meta { font-size: 11px; color: var(--ink-4); margin-top: 3px; }
@@ -576,6 +581,125 @@ button.pu-thumb { cursor: pointer; }
 .pu-info .material-symbols-outlined { font-size: 16px; margin-top: 1px; }
 .pu-info--warn { border-color: var(--warning-border); background: var(--warning-soft); color: var(--warning); }
 .pu-info--danger { border-color: var(--danger-border); background: var(--danger-soft); color: var(--danger); }
+.pu-info--ok { border-color: var(--emerald-border); background: var(--emerald-soft); color: var(--emerald); }
+.pu-info b { font-weight: 700; }
+
+/* ========================= VÍ TRẢ TRƯỚC & NẠP TIỀN ======================== */
+/* Tab lọc trạng thái (lệnh nạp tiền) — nằm ngay dưới đầu card */
+.pu-card__bar { padding: 10px 18px; border-bottom: 1px solid var(--border); }
+.pu-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--r-md); }
+.pu-tab {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 28px; padding: 0 12px;
+  border: 0; border-radius: var(--r-sm);
+  background: transparent; color: var(--ink-2);
+  font-size: 12px; font-weight: 600;
+  cursor: pointer;
+  transition: background .14s, color .14s;
+}
+.pu-tab:hover { background: var(--surface); color: var(--ink); }
+.pu-tab.is-active { background: var(--surface); color: var(--emerald); box-shadow: var(--shadow-sm); }
+
+/* Ô nhập sai (hộp thoại biểu mẫu) */
+.pu-input.is-invalid, .pu-textarea.is-invalid, .pu-select.is-invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(180, 35, 24, .12);
+}
+.pu-form-error { margin-top: 2px; }
+#formFields:empty { display: none; }
+
+/* Dòng cần chú ý: lệnh nạp quá hạn, ví lệch tạm giữ… */
+.pu-table tbody tr.is-warn td { background: #FFFAF3; }
+.pu-table tbody tr.is-warn td:first-child { box-shadow: inset 3px 0 0 var(--warning); }
+
+/* Hai dòng trong một ô bảng: dòng phụ nhỏ bên dưới */
+.pu-sub { display: block; margin-top: 2px; font-size: 11px; line-height: 15px; color: var(--ink-3); font-weight: 500; white-space: nowrap; }
+.pu-sub.is-warn { color: var(--warning); font-weight: 600; }
+.pu-sub.is-danger { color: var(--danger); font-weight: 600; }
+.pu-stack-xs { display: grid; gap: 4px; justify-items: start; }
+/* Phần tử con của lưới dọc được co lại theo khung (mặc định min-width:auto làm 1 dòng
+   nowrap dài kéo giãn cả hộp thoại trên điện thoại) */
+.pu-stack > * { min-width: 0; }
+/* Nhãn checkbox dài trong biểu mẫu: cho xuống dòng (pu-check mặc định nowrap cho thanh công cụ) */
+.pu-check--wrap { white-space: normal; align-items: flex-start; line-height: 17px; }
+.pu-check--wrap .pu-checkbox { flex: none; margin-top: 1px; }
+/* Chú thích chữ thường đặt trong ô số (mono) */
+.mono .t-caption { font-family: var(--font); }
+
+/* Số dư trước → sau */
+.pu-diff { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+.pu-diff b { color: var(--ink); font-weight: 600; }
+
+/* Bảng khoá – giá trị (tóm tắt lệnh nạp / đơn trong hộp thoại) */
+.pu-box { padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-alt); }
+.pu-kv { display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr); gap: 7px 16px; margin: 0; font-size: 13px; line-height: 19px; }
+.pu-kv dt { color: var(--ink-3); }
+.pu-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-weight: 500; color: var(--ink); }
+.pu-kv dd.is-strong { font-weight: 700; }
+
+/* Chọn Nạp / Trừ */
+.pu-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-alt); }
+.pu-seg__btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 34px; border: 0; border-radius: var(--r-sm);
+  background: transparent; color: var(--ink-2);
+  font-size: 13px; font-weight: 600;
+  cursor: pointer;
+}
+.pu-seg__btn .material-symbols-outlined { font-size: 18px; }
+.pu-seg__btn:hover { background: var(--surface); }
+.pu-seg__btn.is-active[data-dir="CREDIT"] { background: var(--emerald); color: #fff; }
+.pu-seg__btn.is-active[data-dir="DEBIT"] { background: var(--danger); color: #fff; }
+
+/* Số tiền chọn nhanh */
+.pu-chips--tight { margin: 8px 0 0; }
+.pu-chips--tight .pu-chip { height: 26px; padding: 0 10px; font-size: 11px; }
+
+/* Nút sao chép nhỏ (số tài khoản, số tiền, nội dung CK) */
+.pu-copy {
+  display: inline-grid; place-items: center;
+  width: 22px; height: 22px; margin-left: 4px; padding: 0;
+  border: 1px solid var(--border); border-radius: var(--r-sm);
+  background: var(--surface); color: var(--ink-3);
+  vertical-align: middle; cursor: pointer;
+}
+.pu-copy:hover { color: var(--emerald); border-color: var(--emerald-border); background: var(--emerald-soft); }
+.pu-copy .material-symbols-outlined { font-size: 14px; }
+
+/* Tên người dùng bấm được (mở chi tiết ví) */
+.pu-namelink { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
+/* Ô bảng nhiều dòng có giới hạn rộng: chữ dài cắt "…" thay vì kéo giãn cả bảng
+   (max-width đặt trên <td> không có tác dụng ổn định, nên bọc bằng <div>) */
+.pu-clip { max-width: 240px; min-width: 0; }
+.pu-clip > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pu-party { display: flex; align-items: baseline; gap: 5px; margin-top: 2px; font-size: 12px; line-height: 17px; color: var(--ink-3); }
+.pu-party > span:first-child { flex: none; min-width: 26px; font-size: 11px; font-weight: 600; color: var(--ink-4); }
+.pu-party > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+/* Ghi chú tự do trong ô bảng: xuống dòng, giới hạn rộng để không kéo giãn cột */
+.pu-note { display: block; margin-top: 3px; max-width: 220px; font-size: 12px; line-height: 16px; color: var(--ink-2); white-space: normal; overflow-wrap: anywhere; }
+.pu-namelink:hover { color: var(--emerald); text-decoration: underline; }
+
+/* KPI: dòng mô tả phụ + KPI bấm được để chuyển mục */
+.pu-kpi__sub { font-size: 11px; color: var(--ink-4); margin-top: 1px; }
+.pu-kpi--ok .pu-kpi__icon { background: var(--emerald-soft); color: var(--emerald); }
+.pu-kpi--ok .pu-kpi__value { color: var(--emerald); }
+.pu-kpi--danger .pu-kpi__value { color: var(--danger); }
+button.pu-kpi { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: border-color .14s, box-shadow .14s; }
+button.pu-kpi:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+/* 5 KPI của mục Ví: lưới 3 cột cố định (≤1100px: 2 cột, ≤560px: 1 cột) để số tiền dài không bị chật */
+.pu-kpis--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Chi tiết ví (hộp thoại) */
+.pu-wallet__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pu-wallet__stats .pu-stat { padding: 10px 8px; }
+.pu-wallet__stats .pu-stat b { font-family: var(--mono); font-size: 17px; }
+.pu-wallet__actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.pu-wallet__actions .pu-btn:first-child { margin-right: auto; }
+.pu-wallet__history { border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
+.pu-wallet__history .pu-table td { vertical-align: top; }
+.pu-platform__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.pu-platform__stats .pu-stat { padding: 12px 10px; }
+.pu-platform__stats .pu-stat b { font-family: var(--mono); font-size: 18px; line-height: 24px; }
 
 /* ======================= DUYỆT BÀI ĐĂNG (pending) ======================== */
 /* Màn hình rộng: hàng chờ bên trái + chi tiết bên phải, cao vừa khung nhìn
@@ -890,6 +1014,7 @@ button.pu-thumb { cursor: pointer; }
     background: rgba(16, 24, 40, .45);
   }
   .pu-rv__back { display: inline-flex; }
+  .pu-kpis--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 980px) {
   .pu-login { grid-template-columns: 1fr; }
@@ -916,6 +1041,10 @@ button.pu-thumb { cursor: pointer; }
 }
 @media (max-width: 560px) {
   .pu-kpis { grid-template-columns: 1fr; }
+  .pu-kv { grid-template-columns: 1fr; gap: 2px; }
+  .pu-kv dd { margin-bottom: 6px; }
+  .pu-wallet__stats { grid-template-columns: 1fr; }
+  .pu-card__bar { padding: 10px 12px; overflow-x: auto; }
   .pu-form-grid { grid-template-columns: 1fr; }
   .pu-form-grid .pu-span-2 { grid-column: auto; }
   .pu-topbar__time { display: none; }

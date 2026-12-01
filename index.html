@@ -32,7 +32,7 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="dist/admin.min.css?v=fe483e2587" />
+  <link rel="stylesheet" href="dist/admin.min.css?v=6505ed20a6" />
 
   <!-- Nạp font chữ & biểu tượng bất đồng bộ (không chặn First Contentful Paint) -->
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" />
@@ -62,7 +62,7 @@
 
       <div class="pu-login__points">
         <div class="pu-login__point"><span class="material-symbols-outlined">fact_check</span><span>Duyệt / từ chối bài đăng kèm lý do, có nhật ký kiểm duyệt</span></div>
-        <div class="pu-login__point"><span class="material-symbols-outlined">payments</span><span>Chốt phí sàn theo bậc giá trị, cấu hình bên chịu phí</span></div>
+        <div class="pu-login__point"><span class="material-symbols-outlined">payments</span><span>Phí sàn theo bậc giá trị, người bán trả qua ví trả trước</span></div>
         <div class="pu-login__point"><span class="material-symbols-outlined">local_shipping</span><span>Theo dõi vòng đời đơn: chờ duyệt → giao dịch → hoàn tất / tranh chấp</span></div>
       </div>
     </div>
@@ -144,11 +144,15 @@
       <button class="pu-nav__item" data-nav="orders" data-admin-only onclick="PU.router.go('orders')">
         <span class="material-symbols-outlined">receipt_long</span><span>Đơn hàng</span>
       </button>
+      <button class="pu-nav__item" data-nav="wallets" data-admin-only onclick="PU.router.go('wallets')">
+        <span class="material-symbols-outlined">account_balance_wallet</span><span>Ví người dùng</span>
+      </button>
       <button class="pu-nav__item" data-nav="deposits" data-admin-only onclick="PU.router.go('deposits')">
         <span class="material-symbols-outlined">qr_code_2</span><span>Nạp tiền VietQR</span>
+        <span id="depositBadge" class="pu-nav__count hidden">0</span>
       </button>
       <button class="pu-nav__item" data-nav="financial" data-admin-only onclick="PU.router.go('financial')">
-        <span class="material-symbols-outlined">account_balance_wallet</span><span>Tài chính &amp; phí sàn</span>
+        <span class="material-symbols-outlined">request_quote</span><span>Tài chính &amp; phí sàn</span>
       </button>
       <button class="pu-nav__item" data-nav="users" data-admin-only onclick="PU.router.go('users')">
         <span class="material-symbols-outlined">group</span><span>Người dùng</span>
@@ -220,8 +224,12 @@
           </div>
           <div class="pu-kpi pu-kpi--warn" data-admin-only>
             <div class="pu-kpi__icon"><span class="material-symbols-outlined">payments</span></div>
-            <div><div class="pu-kpi__value" id="stat-revenue">—</div><div class="pu-kpi__label">Tổng phí sàn thu</div></div>
+            <div><div class="pu-kpi__value" id="stat-revenue">—</div><div class="pu-kpi__label">Phí sàn theo sổ đơn</div></div>
           </div>
+          <button type="button" class="pu-kpi pu-kpi--ok" data-admin-only onclick="PU.router.go('wallets')" title="Mở ví doanh thu sàn">
+            <div class="pu-kpi__icon"><span class="material-symbols-outlined">savings</span></div>
+            <div><div class="pu-kpi__value" id="stat-platform">—</div><div class="pu-kpi__label">Doanh thu sàn thực thu (ví sàn)</div></div>
+          </button>
         </div>
 
         <div class="pu-grid-2">
@@ -259,6 +267,12 @@
               </button>
               <button class="pu-btn pu-btn--ghost pu-btn--lg" data-admin-only onclick="PU.router.go('orders')">
                 <span class="material-symbols-outlined">receipt_long</span> Xử lý đơn hàng
+              </button>
+              <button class="pu-btn pu-btn--ghost pu-btn--lg" data-admin-only onclick="PU.router.go('deposits')">
+                <span class="material-symbols-outlined">qr_code_2</span> Duyệt nạp tiền
+              </button>
+              <button class="pu-btn pu-btn--ghost pu-btn--lg" data-admin-only onclick="PU.router.go('wallets')">
+                <span class="material-symbols-outlined">account_balance_wallet</span> Ví người dùng
               </button>
               <button class="pu-btn pu-btn--ghost pu-btn--lg" data-admin-only onclick="PU.router.go('financial')">
                 <span class="material-symbols-outlined">tune</span> Cấu hình phí sàn
@@ -425,7 +439,7 @@
           <div class="pu-card__head">
             <div>
               <div class="pu-card__title">Quản lý đơn hàng</div>
-              <div class="pu-card__sub">Phí sàn được chốt tại thời điểm tạo đơn</div>
+              <div class="pu-card__sub">Người mua trả trực tiếp cho người bán (tiền mặt / chuyển khoản), sàn không giữ hộ · phí sàn chốt lúc tạo đơn, người bán trả qua ví</div>
             </div>
             <div class="pu-toolbar">
               <div class="pu-search">
@@ -451,12 +465,10 @@
               <thead>
                 <tr>
                   <th>Mã đơn</th>
-                  <th>Sản phẩm</th>
-                  <th>Người mua</th>
-                  <th>Người bán</th>
+                  <th>Sản phẩm · người mua / bán</th>
                   <th class="is-right">Giá GD</th>
                   <th class="is-right">Phí sàn</th>
-                  <th class="is-right">Người bán nhận</th>
+                  <th>Thu phí sàn</th>
                   <th>Trạng thái</th>
                   <th class="is-center">Thao tác</th>
                 </tr>
@@ -471,13 +483,29 @@
       <!-- ================= TÀI CHÍNH (chỉ ADMIN) ================= -->
       <section id="section-financial" class="pu-section" data-admin-only>
         <div class="pu-grid-3">
+          <button type="button" class="pu-kpi pu-kpi--ok" onclick="PU.router.go('wallets')" title="Mở ví doanh thu sàn">
+            <div class="pu-kpi__icon"><span class="material-symbols-outlined">savings</span></div>
+            <div>
+              <div class="pu-kpi__value" id="fin-platformBalance">—</div>
+              <div class="pu-kpi__label">Doanh thu sàn thực thu (ví sàn)</div>
+              <div class="pu-kpi__sub" id="fin-platformSub"></div>
+            </div>
+          </button>
           <div class="pu-kpi pu-kpi--warn">
             <div class="pu-kpi__icon"><span class="material-symbols-outlined">payments</span></div>
-            <div><div class="pu-kpi__value" id="fin-totalFee">—</div><div class="pu-kpi__label">Tổng phí sàn thu</div></div>
+            <div>
+              <div class="pu-kpi__value" id="fin-totalFee">—</div>
+              <div class="pu-kpi__label">Phí sàn theo sổ đơn</div>
+              <div class="pu-kpi__sub">Gồm cả phí của đơn cũ chưa thu qua ví</div>
+            </div>
           </div>
           <div class="pu-kpi pu-kpi--brand">
             <div class="pu-kpi__icon"><span class="material-symbols-outlined">account_balance</span></div>
-            <div><div class="pu-kpi__value" id="fin-totalValue">—</div><div class="pu-kpi__label">Tổng giá trị giao dịch</div></div>
+            <div>
+              <div class="pu-kpi__value" id="fin-totalValue">—</div>
+              <div class="pu-kpi__label">Tổng giá trị giao dịch</div>
+              <div class="pu-kpi__sub">Hai bên tự thanh toán, không qua sàn</div>
+            </div>
           </div>
           <div class="pu-kpi pu-kpi--info">
             <div class="pu-kpi__icon"><span class="material-symbols-outlined">done_all</span></div>
@@ -489,18 +517,25 @@
           <div class="pu-card__head">
             <div>
               <div class="pu-card__title">Cấu hình phí sàn</div>
-              <div class="pu-card__sub">Tỷ lệ cơ bản, giới hạn phí và bên chịu phí</div>
+              <div class="pu-card__sub">Giá đơn × tỷ lệ (bậc phí khớp giá hoặc tỷ lệ cơ bản) → làm tròn → giới hạn tối thiểu / tối đa</div>
             </div>
             <div class="pu-card__actions">
               <span id="feeStatusBadge" class="pu-badge pu-badge--ok">Đang thu phí</span>
             </div>
           </div>
           <div class="pu-card__body pu-stack">
+            <div class="pu-info pu-info--ok">
+              <span class="material-symbols-outlined">storefront</span>
+              <span><b>Người bán chịu 100% phí sàn</b>, trả bằng ví trả trước: phí được <b>giữ</b> từ ví người bán khi chấp nhận đơn,
+                <b>trừ hẳn</b> khi đơn hoàn tất và <b>trả lại</b> nếu đơn bị huỷ. Người mua trả đúng giá cho người bán
+                (tiền mặt / chuyển khoản), <b>không trả thêm gì</b> cho sàn; sàn không giữ tiền hàng giữa hai bên.</span>
+            </div>
+
             <div class="pu-grid-3">
               <div>
                 <label class="t-label pu-label" for="feeRate">Tỷ lệ cơ bản (%)</label>
                 <div class="pu-inline">
-                  <input id="feeRate" type="number" min="0" max="30" step="0.5" class="pu-input" placeholder="5" />
+                  <input id="feeRate" type="number" min="0" max="30" step="0.01" class="pu-input" placeholder="5" />
                   <button class="pu-btn pu-btn--primary pu-btn--sm" onclick="PU.financial.saveRate()">Lưu</button>
                 </div>
                 <p class="pu-hint">Hiện tại: <b id="curFeeRate">—</b></p>
@@ -508,7 +543,7 @@
               <div>
                 <label class="t-label pu-label" for="minFee">Phí tối thiểu (VNĐ)</label>
                 <div class="pu-inline">
-                  <input id="minFee" type="number" min="0" step="500" class="pu-input" placeholder="2000" />
+                  <input id="minFee" class="pu-input" inputmode="numeric" autocomplete="off" placeholder="VD: 2.000" />
                   <button class="pu-btn pu-btn--primary pu-btn--sm" onclick="PU.financial.saveSetting('min_platform_fee', 'minFee')">Lưu</button>
                 </div>
                 <p class="pu-hint">Hiện tại: <b id="curMinFee">—</b></p>
@@ -516,41 +551,53 @@
               <div>
                 <label class="t-label pu-label" for="maxFee">Phí tối đa (VNĐ)</label>
                 <div class="pu-inline">
-                  <input id="maxFee" type="number" min="0" step="1000" class="pu-input" placeholder="50000" />
+                  <input id="maxFee" class="pu-input" inputmode="numeric" autocomplete="off" placeholder="VD: 50.000" />
                   <button class="pu-btn pu-btn--primary pu-btn--sm" onclick="PU.financial.saveSetting('max_platform_fee', 'maxFee')">Lưu</button>
                 </div>
-                <p class="pu-hint">Hiện tại: <b id="curMaxFee">—</b></p>
+                <p class="pu-hint">Hiện tại: <b id="curMaxFee">—</b> · 0 = không giới hạn</p>
               </div>
             </div>
 
-            <div class="pu-grid-2">
+            <div class="pu-grid-3">
               <div>
-                <label class="t-label pu-label" for="feePayer">Bên chịu phí sàn</label>
+                <label class="t-label pu-label" for="roundStep">Bước làm tròn phí (VNĐ)</label>
                 <div class="pu-inline">
-                  <select id="feePayer" class="pu-select">
-                    <option value="SELLER">Người bán chịu phí</option>
-                    <option value="BUYER">Người mua chịu phí</option>
-                    <option value="SPLIT">Chia đôi 50/50</option>
-                  </select>
-                  <button class="pu-btn pu-btn--primary pu-btn--sm" onclick="PU.financial.saveSetting('fee_payer', 'feePayer')">Lưu</button>
+                  <input id="roundStep" class="pu-input" inputmode="numeric" autocomplete="off" placeholder="VD: 1.000" />
+                  <button class="pu-btn pu-btn--primary pu-btn--sm" onclick="PU.financial.saveSetting('fee_round_step', 'roundStep')">Lưu</button>
                 </div>
-                <p class="pu-hint">Áp dụng cho các đơn tạo mới.</p>
+                <p class="pu-hint">Hiện tại: <b id="curRoundStep">—</b> · 0 = không làm tròn</p>
+              </div>
+              <div>
+                <label class="t-label pu-label" for="minPost">Số dư tối thiểu để đăng bài bán (VNĐ)</label>
+                <div class="pu-inline">
+                  <input id="minPost" class="pu-input" inputmode="numeric" autocomplete="off" placeholder="VD: 50.000 hoặc 50k" />
+                  <button class="pu-btn pu-btn--primary pu-btn--sm" onclick="PU.financial.saveSetting('min_wallet_balance_to_post', 'minPost')">Lưu</button>
+                </div>
+                <p class="pu-hint">Hiện tại: <b id="curMinPost">—</b> · tin tặng miễn phí và nhân sự được miễn, 0 = tắt</p>
               </div>
               <div>
                 <span class="t-label pu-label">Trạng thái thu phí</span>
                 <button class="pu-btn pu-btn--warn pu-btn--block" onclick="PU.financial.toggleFee()">
                   <span class="material-symbols-outlined">toggle_on</span> Bật / Tắt thu phí
                 </button>
-                <p class="pu-hint">Tắt = miễn phí sàn hoàn toàn.</p>
+                <p class="pu-hint">Tắt = miễn phí sàn cho đơn tạo mới (đơn đã tạo giữ phí đã chốt).</p>
               </div>
             </div>
 
             <div class="pu-simulate">
               <div class="t-label pu-label">Mô phỏng với cấu hình hiện tại</div>
               <div class="pu-grid-3">
-                <div class="t-body">50.000đ → phí <b id="preview50k">—</b> · bán nhận <b id="preview50kSeller">—</b></div>
-                <div class="t-body">500.000đ → phí <b id="preview500k">—</b> · bán nhận <b id="preview500kSeller">—</b></div>
-                <div class="t-body">2.000.000đ → phí <b id="preview2m">—</b> · bán nhận <b id="preview2mSeller">—</b></div>
+                <div class="t-body">Đơn 50.000đ: người mua trả <b id="preview50kBuyer">—</b> · ví người bán bị trừ <b id="preview50k">—</b><span class="pu-sub" id="preview50kRule"></span></div>
+                <div class="t-body">Đơn 500.000đ: người mua trả <b id="preview500kBuyer">—</b> · ví người bán bị trừ <b id="preview500k">—</b><span class="pu-sub" id="preview500kRule"></span></div>
+                <div class="t-body">Đơn 2.000.000đ: người mua trả <b id="preview2mBuyer">—</b> · ví người bán bị trừ <b id="preview2m">—</b><span class="pu-sub" id="preview2mRule"></span></div>
+              </div>
+              <div class="pu-simulate__calc">
+                <label class="t-label pu-label" for="feeCalcAmount">Thử với giá khác</label>
+                <div class="pu-inline">
+                  <input id="feeCalcAmount" class="pu-input mono" inputmode="numeric" autocomplete="off" placeholder="VD: 350.000 hoặc 350k" oninput="PU.financial.onCalcInput()" />
+                  <button type="button" class="pu-btn pu-btn--ghost pu-btn--sm" onclick="PU.financial.calcFee()">Tính phí</button>
+                </div>
+                <p id="feeCalcResult" class="pu-hint">Nhập giá bất kỳ để xem người mua trả bao nhiêu và ví người bán bị trừ bao nhiêu.</p>
               </div>
             </div>
           </div>
@@ -588,7 +635,7 @@
 
         <div class="pu-card pu-card--flush">
           <div class="pu-card__head">
-            <div><div class="pu-card__title">Giao dịch gần đây</div><div class="pu-card__sub">Sinh ra khi đơn chuyển sang Hoàn thành</div></div>
+            <div><div class="pu-card__title">Giao dịch gần đây</div><div class="pu-card__sub">Sinh ra khi đơn chuyển sang Hoàn thành · tiền hàng hai bên tự trả nhau, phí sàn trừ vào ví người bán</div></div>
           </div>
           <div class="pu-table-wrap">
             <table class="pu-table">
@@ -601,7 +648,7 @@
                   <th class="is-right">Giá GD</th>
                   <th class="is-right">Tỷ lệ</th>
                   <th class="is-right">Phí sàn</th>
-                  <th class="is-right">Người bán nhận</th>
+                  <th class="is-right" title="Giá giao dịch trừ phí sàn">Người bán thực nhận</th>
                   <th>Thời gian</th>
                 </tr>
               </thead>
@@ -612,22 +659,156 @@
         </div>
       </section>
 
-      <!-- ================= NẠP TIỀN VIETQR (chỉ ADMIN) ================= -->
-      <section id="section-deposits" class="pu-section" data-admin-only>
+      <!-- ================= VÍ NGƯỜI DÙNG (chỉ ADMIN) — js/modules/wallets.js ================= -->
+      <section id="section-wallets" class="pu-section" data-admin-only>
+        <p id="walletReconcileAlert" class="pu-info pu-info--danger hidden" role="alert"></p>
+
+        <div class="pu-kpis pu-kpis--3">
+          <div class="pu-kpi pu-kpi--brand">
+            <div class="pu-kpi__icon"><span class="material-symbols-outlined">account_balance_wallet</span></div>
+            <div>
+              <div class="pu-kpi__value mono" id="wal-totalBalance">—</div>
+              <div class="pu-kpi__label">Tổng số dư khả dụng</div>
+              <div class="pu-kpi__sub" id="wal-walletCount"></div>
+            </div>
+          </div>
+          <div class="pu-kpi pu-kpi--warn">
+            <div class="pu-kpi__icon"><span class="material-symbols-outlined">lock_clock</span></div>
+            <div>
+              <div class="pu-kpi__value mono" id="wal-totalLocked">—</div>
+              <div class="pu-kpi__label">Phí sàn đang giữ</div>
+              <div class="pu-kpi__sub">Của đơn đã chấp nhận, thu khi hoàn tất</div>
+            </div>
+          </div>
+          <div class="pu-kpi pu-kpi--ok">
+            <div class="pu-kpi__icon"><span class="material-symbols-outlined">savings</span></div>
+            <div>
+              <div class="pu-kpi__value mono" id="wal-platform">—</div>
+              <div class="pu-kpi__label">Ví doanh thu sàn</div>
+              <div class="pu-kpi__sub">Phí sàn đã thu thực tế</div>
+            </div>
+          </div>
+          <div class="pu-kpi pu-kpi--ok" id="wal-reconcileKpi">
+            <div class="pu-kpi__icon"><span class="material-symbols-outlined">balance</span></div>
+            <div>
+              <div class="pu-kpi__value" id="wal-reconcile">—</div>
+              <div class="pu-kpi__label">Đối soát toàn hệ thống</div>
+              <div class="pu-kpi__sub" id="wal-reconcileSub"></div>
+            </div>
+          </div>
+          <button type="button" class="pu-kpi pu-kpi--info" onclick="PU.router.go('deposits')" title="Mở danh sách nạp tiền chờ duyệt">
+            <div class="pu-kpi__icon"><span class="material-symbols-outlined">qr_code_2</span></div>
+            <div>
+              <div class="pu-kpi__value" id="wal-pendingDeposits">—</div>
+              <div class="pu-kpi__label">Lệnh nạp chờ duyệt</div>
+              <div class="pu-kpi__sub">Đối chiếu sao kê rồi cộng vào ví</div>
+            </div>
+          </button>
+        </div>
+
         <div class="pu-card pu-card--flush">
           <div class="pu-card__head">
             <div>
-              <div class="pu-card__title">Duyệt nạp tiền VietQR</div>
-              <div class="pu-card__sub">Tài khoản nhận: MB Bank · 8603042005 · HOANG LONG NGU</div>
+              <div class="pu-card__title">Ví doanh thu sàn (thu nhập admin)</div>
+              <div class="pu-card__sub">Đơn hoàn tất → phí sàn đã giữ ở ví người bán được trừ hẳn và cộng vào đây. Sàn không thu gì từ người mua.</div>
+            </div>
+            <div class="pu-card__actions"><span id="plat-updated" class="t-caption"></span></div>
+          </div>
+          <div class="pu-card__body">
+            <div class="pu-platform__stats">
+              <div class="pu-stat pu-stat--ok"><b id="plat-balance">—</b><span>Số dư ví sàn</span></div>
+              <div class="pu-stat"><b id="plat-income">—</b><span id="plat-incomeCount">Đã thu</span></div>
+            </div>
+          </div>
+          <div class="pu-table-wrap">
+            <table class="pu-table">
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Loại</th>
+                  <th>Đơn</th>
+                  <th>Người bán</th>
+                  <th class="is-right">Số tiền</th>
+                  <th class="is-right">Số dư sau</th>
+                  <th>Nội dung</th>
+                </tr>
+              </thead>
+              <tbody id="platformTxBody"></tbody>
+            </table>
+          </div>
+          <div id="platformPager" class="pu-pager hidden"></div>
+        </div>
+
+        <div class="pu-card pu-card--flush">
+          <div class="pu-card__head">
+            <div>
+              <div class="pu-card__title">Ví người dùng</div>
+              <div class="pu-card__sub">
+                Ví trả trước, chỉ trừ dần qua phí sàn · đăng bài bán cần số dư khả dụng tối thiểu <b id="wal-minPost">—</b>
+                (đổi ở mục Tài chính &amp; phí sàn)
+              </div>
             </div>
             <div class="pu-toolbar">
-              <select id="depositStatusFilter" class="pu-select" onchange="PU.deposits.onFilterChange()" aria-label="Lọc trạng thái nạp tiền">
-                <option value="">Tất cả trạng thái</option>
-                <option value="PENDING" selected>Chờ duyệt</option>
-                <option value="APPROVED">Đã cộng ví</option>
-                <option value="REJECTED">Từ chối</option>
-                <option value="EXPIRED">Hết hạn</option>
-              </select>
+              <div class="pu-search">
+                <span class="material-symbols-outlined">search</span>
+                <input id="walletSearch" class="pu-input" placeholder="Tên, email, SĐT, #id…" aria-label="Tìm ví người dùng" oninput="PU.wallets.onSearch()" />
+              </div>
+              <button class="pu-btn pu-btn--ghost pu-btn--sm" onclick="PU.wallets.load()">
+                <span class="material-symbols-outlined">refresh</span> Tải lại
+              </button>
+            </div>
+          </div>
+          <div class="pu-table-wrap">
+            <table class="pu-table">
+              <thead>
+                <tr>
+                  <th>Người dùng</th>
+                  <th>Vai trò</th>
+                  <th class="is-right">Khả dụng</th>
+                  <th class="is-right">Phí đang giữ</th>
+                  <th class="is-right">Tổng</th>
+                  <th class="is-center">Đăng bài bán</th>
+                  <th>Cập nhật</th>
+                  <th class="is-center">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="walletsBody"></tbody>
+            </table>
+          </div>
+          <div id="walletsPager" class="pu-pager hidden"></div>
+        </div>
+      </section>
+
+      <!-- ================= NẠP TIỀN VIETQR (chỉ ADMIN) — js/modules/deposits.js ================= -->
+      <section id="section-deposits" class="pu-section" data-admin-only>
+        <div class="pu-info">
+          <span class="material-symbols-outlined">info</span>
+          <span>Mở sao kê ngân hàng, tìm giao dịch có <b>nội dung chuyển khoản</b> trùng mã nạp rồi bấm <b>Duyệt</b> và nhập
+            <b>số tiền thực nhận</b>. Lệnh đã duyệt không thể cộng lần 2. Không thấy tiền về thì <b>Từ chối</b> kèm lý do.</span>
+        </div>
+        <div class="pu-card pu-card--flush">
+          <div class="pu-card__head">
+            <div>
+              <div class="pu-card__title">Yêu cầu nạp tiền VietQR</div>
+              <div class="pu-card__sub">Tài khoản nhận hiển thị theo từng lệnh nạp</div>
+            </div>
+            <div class="pu-toolbar">
+              <div class="pu-search">
+                <span class="material-symbols-outlined">search</span>
+                <input id="depositSearch" class="pu-input" placeholder="Mã nạp, tên, email…" aria-label="Tìm lệnh nạp" oninput="PU.deposits.onSearch()" />
+              </div>
+              <button class="pu-btn pu-btn--ghost pu-btn--sm" onclick="PU.deposits.load()">
+                <span class="material-symbols-outlined">refresh</span> Tải lại
+              </button>
+            </div>
+          </div>
+          <div class="pu-card__bar">
+            <div id="depositTabs" class="pu-tabs" role="tablist" aria-label="Lọc trạng thái nạp tiền">
+              <button type="button" class="pu-tab is-active" role="tab" data-status="PENDING" onclick="PU.deposits.setStatus('PENDING')">Chờ duyệt</button>
+              <button type="button" class="pu-tab" role="tab" data-status="APPROVED" onclick="PU.deposits.setStatus('APPROVED')">Đã cộng ví</button>
+              <button type="button" class="pu-tab" role="tab" data-status="REJECTED" onclick="PU.deposits.setStatus('REJECTED')">Từ chối</button>
+              <button type="button" class="pu-tab" role="tab" data-status="EXPIRED" onclick="PU.deposits.setStatus('EXPIRED')">Hết hạn</button>
+              <button type="button" class="pu-tab" role="tab" data-status="" onclick="PU.deposits.setStatus('')">Tất cả</button>
             </div>
           </div>
           <div class="pu-table-wrap">
@@ -637,10 +818,9 @@
                   <th>Mã nạp</th>
                   <th>Người dùng</th>
                   <th class="is-right">Số tiền</th>
-                  <th>Tài khoản nhận</th>
+                  <th>Nội dung CK · TK nhận</th>
                   <th class="is-center">Biên lai</th>
-                  <th>Trạng thái</th>
-                  <th>Thời gian</th>
+                  <th>Trạng thái · xử lý</th>
                   <th class="is-center">Thao tác</th>
                 </tr>
               </thead>
@@ -807,15 +987,15 @@
         </div>
         <div>
           <label class="t-label" for="tierMin">Từ (VNĐ)</label>
-          <input id="tierMin" type="number" min="0" step="1000" class="pu-input" placeholder="0" />
+          <input id="tierMin" class="pu-input" inputmode="numeric" autocomplete="off" placeholder="0" />
         </div>
         <div>
           <label class="t-label" for="tierMax">Đến (VNĐ, trống = ∞)</label>
-          <input id="tierMax" type="number" min="0" step="1000" class="pu-input" placeholder="100000" />
+          <input id="tierMax" class="pu-input" inputmode="numeric" autocomplete="off" placeholder="VD: 100.000" />
         </div>
         <div>
           <label class="t-label" for="tierRate">Tỷ lệ phí (%)</label>
-          <input id="tierRate" type="number" min="0" max="100" step="0.5" class="pu-input" placeholder="3" />
+          <input id="tierRate" type="number" min="0" max="100" step="0.01" class="pu-input" placeholder="3" />
         </div>
         <div>
           <label class="t-label" for="tierPriority">Ưu tiên (số lớn trước)</label>
@@ -861,6 +1041,68 @@
     <div class="pu-modal__body pu-modal__body--flush">
       <div id="logsContent"></div>
       <div id="logsPager" class="pu-pager hidden"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Chi tiết ví + lịch sử biến động — điều khiển bởi js/modules/wallets.js -->
+<div id="walletModal" class="pu-modal" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle">
+  <div class="pu-modal__backdrop" onclick="PU.ui.closeModal('walletModal')"></div>
+  <div class="pu-modal__panel pu-modal__panel--lg">
+    <div class="pu-modal__head">
+      <div>
+        <div class="pu-modal__title" id="walletModalTitle">Chi tiết ví</div>
+        <div class="pu-modal__sub" id="walletModalSub"></div>
+      </div>
+      <button class="pu-btn pu-btn--ghost pu-btn--icon pu-modal__close" title="Đóng" onclick="PU.ui.closeModal('walletModal')">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="pu-modal__body pu-stack">
+      <div id="walletSummary" class="pu-stack"></div>
+      <div>
+        <div class="pu-detail__heading">Lịch sử biến động (mới nhất trước)</div>
+        <div class="pu-wallet__history">
+          <div class="pu-table-wrap">
+            <table class="pu-table">
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Loại</th>
+                  <th class="is-right">Số tiền</th>
+                  <th class="is-right">Số dư</th>
+                  <th>Nội dung</th>
+                </tr>
+              </thead>
+              <tbody id="walletTxBody"></tbody>
+            </table>
+          </div>
+          <div id="walletTxPager" class="pu-pager hidden"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Hộp thoại biểu mẫu dùng chung cho thao tác tiền (PU.ui.formDialog).
+     Phải nằm SAU #walletModal để hiện đè lên khi mở "Nạp / trừ tiền" từ chi tiết ví. -->
+<div id="formModal" class="pu-modal" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+  <div class="pu-modal__backdrop" onclick="PU.ui.closeForm()"></div>
+  <div id="formPanel" class="pu-modal__panel">
+    <div class="pu-modal__head">
+      <div>
+        <div class="pu-modal__title" id="formTitle"></div>
+        <div class="pu-modal__sub" id="formSub"></div>
+      </div>
+      <button class="pu-btn pu-btn--ghost pu-btn--icon pu-modal__close" title="Đóng" onclick="PU.ui.closeForm()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div id="formBody" class="pu-modal__body pu-stack"></div>
+    <div class="pu-modal__foot">
+      <span class="pu-modal__hint"><kbd class="pu-kbd">Enter</kbd> / <kbd class="pu-kbd">Ctrl</kbd>+<kbd class="pu-kbd">Enter</kbd> để tiếp tục</span>
+      <button type="button" class="pu-btn pu-btn--ghost" id="formBack">Huỷ</button>
+      <button type="button" class="pu-btn pu-btn--primary" id="formOk">Xác nhận</button>
     </div>
   </div>
 </div>
@@ -925,8 +1167,8 @@
 <div id="toasts" class="pu-toasts" aria-live="polite"></div>
 
 <!-- ============================ SCRIPT ============================
-     Toàn bộ 18 file JS trong js/ được gộp thành 1 bundle duy nhất (dist/app.min.js?v=08291da3b5)
+     Toàn bộ file JS trong js/ (danh sách ở scripts/build.js) được gộp thành 1 bundle duy nhất (dist/app.min.js?v=792f2cc569)
      bằng lệnh: node scripts/build.js (giảm từ 18 HTTP request xuống 1 request trên VPS). -->
-<script defer src="dist/app.min.js?v=08291da3b5"></script>
+<script defer src="dist/app.min.js?v=792f2cc569"></script>
 </body>
 </html>

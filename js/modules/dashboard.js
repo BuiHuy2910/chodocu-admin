@@ -32,9 +32,28 @@ PU.modules.dashboard = (function () {
     // Hiển thị ngay bản lưu gần nhất trong 0ms nếu có, sau đó làm mới ngầm từ VPS
     const cached = http.peek('/admin/stats');
     if (cached) applyStats(cached);
+    if (PU.auth.isAdmin()) loadWalletOverview();
 
     const stats = await http.get('/admin/stats');
     applyStats(stats);
+  }
+
+  // Chỉ Admin: doanh thu sàn thực thu (ví sàn) + số lệnh nạp VietQR đang chờ duyệt trên menu
+  async function loadWalletOverview() {
+    const path = '/admin/wallets/overview';
+    const cached = http.peek(path);
+    if (cached) applyWalletOverview(cached);
+    try {
+      applyWalletOverview(await http.get(path));
+    } catch (_) {
+      // Không chặn trang Tổng quan nếu phần ví lỗi
+    }
+  }
+
+  function applyWalletOverview(overview) {
+    if (!overview) return;
+    setText('stat-platform', ui.fmt(overview.platformBalance));
+    ui.setBadge('depositBadge', overview.pendingDeposits);
   }
 
   function showStats(stats) {

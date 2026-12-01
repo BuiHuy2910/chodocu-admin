@@ -27,12 +27,55 @@ PU.ui = (function () {
     return n === null ? '—' : numberFormat.format(n);
   }
 
-  // 0.05 → "5%", 0.025 → "2.5%"
+  // 0.05 → "5%", 0.025 → "2.5%", 0.0125 → "1.25%" (2 chữ số lẻ, khớp cột tỷ lệ bậc phí numeric(5,4))
   function fmtPct(value) {
     const n = toNumber(value);
     if (n === null) return '—';
-    const pct = Math.round(n * 1000) / 10;
+    const pct = Math.round(n * 10000) / 100;
     return pct + '%';
+  }
+
+  // Biến động ví: 150000 → "+150.000đ", -150000 → "−150.000đ", 0 → "0đ"
+  function fmtSigned(value) {
+    const n = toNumber(value);
+    if (n === null) return '—';
+    if (n === 0) return fmt(0);
+    return (n > 0 ? '+' : '−') + numberFormat.format(Math.abs(n)) + 'đ';
+  }
+
+  // Lớp màu cho số tiền có dấu: dương xanh, âm đỏ, 0 không màu
+  function moneyTone(value) {
+    const n = toNumber(value);
+    if (!n) return '';
+    return n > 0 ? 'text-ok' : 'text-danger';
+  }
+
+  // Đọc số tiền admin gõ tay: "95.000", "95,000", "95000", "95k", "95.000đ" → 95000.
+  // Không phải số nguyên VNĐ hợp lệ → null.
+  function parseMoney(raw) {
+    let text = String(raw === null || raw === undefined ? '' : raw).trim().toLowerCase().replace(/\s+/g, '');
+    text = text.replace(/(vnđ|vnd|đ)$/, '');
+    if (!text) return null;
+    let factor = 1;
+    if (text.endsWith('k')) {
+      factor = 1000;
+      text = text.slice(0, -1);
+    }
+    if (!/^\d+$/.test(text) && !/^\d{1,3}([.,]\d{3})+$/.test(text)) return null;
+    const n = Number(text.replace(/[.,]/g, '')) * factor;
+    return Number.isSafeInteger(n) ? n : null;
+  }
+
+  // Ô nhập số tiền cấu hình (phí sàn, ngưỡng, bậc phí) → { value } là số nguyên VNĐ ≥ 0, hoặc { error }.
+  // Gửi lên backend phải là value (50000), không phải chữ admin gõ: BigDecimal đọc "50.000" thành 50đ.
+  function readMoney(raw, max) {
+    const text = String(raw === null || raw === undefined ? '' : raw).trim();
+    if (!text) return { error: 'Giá trị không được để trống.' };
+    if (/^[-−]/.test(text)) return { error: 'Số tiền không được âm.' };
+    const value = parseMoney(text);
+    if (value === null) return { error: 'Số tiền không hợp lệ. Nhập số nguyên VNĐ, VD: 50.000 hoặc 50k.' };
+    if (max !== null && max !== undefined && value > max) return { error: `Số tiền tối đa ${fmt(max)}.` };
+    return { value };
   }
 
   /* -------------------------------- NGÀY GIỜ -------------------------------- */
@@ -92,6 +135,11 @@ PU.ui = (function () {
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  // Gọn khoảng trắng của ghi chú / lý do trước khi gửi lên server
+  function cleanText(value) {
+    return String(value === null || value === undefined ? '' : value).replace(/\s+/g, ' ').trim();
+  }
+
   function normalize(value) {
     return String(value || '')
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -145,15 +193,65 @@ PU.ui = (function () {
     DELETE:  ['Xoá', 'danger']
   };
 
-  function badge(entry, fallbackLabel) {
-    const [label, tone] = entry || [fallbackLabel || '—', 'neutral'];
-    return `<span class="pu-badge pu-badge--${tone}">${esc(label)}</span>`;
+  // Lệnh nạp VietQR
+  const DEPOSIT_MAP = {
+    PENDING:  ['Chờ duyệt', 'warn'],
+    APPROVED: ['Đã cộng ví', 'ok'],
+    REJECTED: ['Từ chối', 'danger'],
+    EXPIRED:  ['Hết hạn', 'neutral']
+  };
+
+  // Trạng thái thu phí sàn của đơn (order_requests.payment_status). Người mua trả tiền hàng
+  // trực tiếp cho người bán, sàn không giữ hộ: trạng thái này chỉ nói về phí sàn ở ví người bán.
+  const PAYMENT_MAP = {
+    PENDING_PAYMENT: ['Chưa thu phí', 'neutral'],
+    PENDING:         ['Chưa thu phí', 'neutral'],   // đơn cũ
+    FEE_HELD:        ['Đang giữ phí sàn', 'violet'],
+    COMPLETED:       ['Đã thu phí sàn', 'ok'],
+    WAIVED:          ['Miễn phí sàn', 'ok'],
+    FEE_RELEASED:    ['Đã trả lại phí', 'neutral'],
+    CANCELLED:       ['Đã hủy', 'neutral']
+  };
+
+  // Loại biến động ví người dùng (wallet_transactions.type)
+  const TX_TYPE_MAP = {
+    TOPUP:        'Nạp tiền VietQR',
+    FEE_HOLD:     'Giữ phí sàn',
+    FEE_RELEASE:  'Trả lại phí sàn',
+    PLATFORM_FEE: 'Phí sàn',
+    ADMIN_CREDIT: 'Admin cộng tiền',
+    ADMIN_DEBIT:  'Admin trừ tiền'
+  };
+
+  // Chỉ đọc khoá riêng của bảng tra: mã lạ như "constructor" không được trả về hàm của Object
+  function lookup(map, key) {
+    return key !== null && key !== undefined && Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
   }
 
-  function statusBadge(status) { return badge(STATUS_MAP[status], status); }
-  function roleBadge(role) { return badge(ROLE_MAP[role], role); }
-  function actionBadge(action) { return badge(ACTION_MAP[action], action); }
-  function statusLabel(status) { return (STATUS_MAP[status] || [status || '—'])[0]; }
+  function badge(entry, fallbackLabel, title) {
+    const [label, tone] = entry || [fallbackLabel || '—', 'neutral'];
+    const tip = title ? ` title="${esc(title)}"` : '';
+    return `<span class="pu-badge pu-badge--${tone}"${tip}>${esc(label)}</span>`;
+  }
+
+  function statusBadge(status) { return badge(lookup(STATUS_MAP, status), status); }
+  function roleBadge(role) { return badge(lookup(ROLE_MAP, role), role); }
+  function actionBadge(action) { return badge(lookup(ACTION_MAP, action), action); }
+  function statusLabel(status) { return (lookup(STATUS_MAP, status) || [status || '—'])[0]; }
+  function depositBadge(status) { return badge(lookup(DEPOSIT_MAP, status), status); }
+  // Trạng thái đã biết chỉ dùng nhãn của admin: nhãn backend (paymentStatusLabel) có thể vẫn gọi theo kiểu
+  // "thanh toán" (VD "Đã thanh toán") dù sàn chỉ thu phí sàn. Trạng thái lạ → nhãn backend hoặc mã gốc,
+  // rê chuột xem mã gốc.
+  function paymentBadge(status, label) {
+    if (!status) return '<span class="t-caption">—</span>';
+    const entry = lookup(PAYMENT_MAP, status);
+    if (entry) return badge(entry);
+    return badge(null, label || status, label && label !== status ? status : null);
+  }
+  // Loại giao dịch lạ (bản backend mới hơn) → nhãn backend (typeLabel) hoặc mã gốc, không báo lỗi
+  function txTypeLabel(type, serverLabel) {
+    return lookup(TX_TYPE_MAP, type) || serverLabel || type || '—';
+  }
 
   /* ------------------------------ ẢNH & AVATAR ------------------------------ */
   const apiOrigin = (PU.config && PU.config.API_BASE || '').replace(/\/api\/?$/, '');
@@ -175,6 +273,27 @@ PU.ui = (function () {
       }
     }
     return clean;
+  }
+
+  // Ảnh do người dùng gửi (biên lai CK…): chỉ nhận https:// hoặc /uploads/ của VPS,
+  // chặn javascript:, data:, http:// … trước khi đưa vào href / src.
+  function safeMediaUrl(url) {
+    const text = String(url || '').trim();
+    const ok = /^https:\/\/[^\s"'<>\\]+$/i.test(text) || /^\/uploads\/[^\s"'<>\\]+$/.test(text);
+    return ok ? resolveMediaUrl(text) : '';
+  }
+
+  // Mã yêu cầu chống bấm 2 lần (idempotency key) cho thao tác tiền
+  function uuid() {
+    const c = window.crypto;
+    if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+    const bytes = new Uint8Array(16);
+    if (c && typeof c.getRandomValues === 'function') c.getRandomValues(bytes);
+    else for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
   }
 
   function imgTag(url, alt, thumbWidth) {
@@ -337,6 +456,41 @@ PU.ui = (function () {
     }, 3200);
   }
 
+  /* ------------------------------- SAO CHÉP --------------------------------- */
+  // Sao chép nhanh số tài khoản / số tiền / nội dung CK rồi báo toast
+  function copy(text, label) {
+    const value = String(text === null || text === undefined ? '' : text);
+    if (!value) return;
+    const done = () => toast(`Đã sao chép${label ? ' ' + label : ''}: ${value}`, 'info');
+    const fail = () => toast('Trình duyệt chặn sao chép, hãy bôi đen để chép tay.', 'warn');
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(value).then(done, () => (legacyCopy(value) ? done() : fail()));
+      return;
+    }
+    if (legacyCopy(value)) done();
+    else fail();
+  }
+
+  function legacyCopy(value) {
+    const area = document.createElement('textarea');
+    area.value = value;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+    area.remove();
+    return ok;
+  }
+
+  // Nút sao chép nhỏ đặt cạnh giá trị (giá trị đi qua data-*, không nhúng vào JS inline)
+  function copyBtn(value, label) {
+    if (value === null || value === undefined || value === '') return '';
+    return `<button type="button" class="pu-copy" title="Sao chép ${esc(label || '')}" aria-label="Sao chép ${esc(label || '')}" data-copy="${esc(value)}" data-label="${esc(label || '')}" onclick="PU.ui.copy(this.dataset.copy, this.dataset.label)"><span class="material-symbols-outlined">content_copy</span></button>`;
+  }
+
   /* --------------------------------- MODAL ---------------------------------- */
   function openModal(id) { const el = $(id); if (el) el.classList.add('is-open'); }
   function closeModal(id) { const el = $(id); if (el) el.classList.remove('is-open'); }
@@ -345,6 +499,23 @@ PU.ui = (function () {
 
   function closeAllModals() {
     document.querySelectorAll('.pu-modal.is-open').forEach(m => m.classList.remove('is-open'));
+  }
+
+  // Esc chỉ đóng hộp thoại trên cùng (hộp mở sau nằm sau trong DOM),
+  // VD: đang mở "Nạp / trừ tiền" trên "Chi tiết ví" thì chỉ đóng hộp nạp / trừ.
+  function closeTopModal() {
+    const open = document.querySelectorAll('.pu-modal.is-open');
+    if (!open.length) return;
+    const top = open[open.length - 1];
+    if (top.id === 'formModal') return closeForm();
+    top.classList.remove('is-open');
+  }
+
+  // Đang gửi thao tác tiền thì không cho đóng hộp (đóng không huỷ được request đã gửi,
+  // chỉ khiến admin tưởng đã huỷ).
+  function closeForm() {
+    if (form && form.busy) return;
+    closeModal('formModal');
   }
 
   function confirmDialog(title, desc, onOk, options) {
@@ -371,6 +542,167 @@ PU.ui = (function () {
     };
     openModal('noteModal');
     setTimeout(() => input.focus(), 50);
+  }
+
+  /* ------------------------ HỘP THOẠI BIỂU MẪU (#formModal) ------------------------
+     Dùng cho mọi thao tác tiền: duyệt / từ chối nạp, nạp / trừ ví, đổi trạng thái đơn
+     (giữ / thu / trả lại phí sàn).
+       formDialog({
+         title, sub, body,            // body: HTML đã esc
+         okLabel, tone, size,         // tone: primary | danger | warn | success; size: sm | lg
+         init(box),                   // gắn sự kiện cho ô nhập sau khi vẽ
+         validate(box) → { values } hoặc { error, field },
+         review(values) → HTML,       // có thì thêm bước "Xác nhận lại" trước khi gửi
+         submit(values) → Promise     // lỗi (throw) → hiện ngay trong hộp, không đóng hộp
+       })
+     Enter (ô một dòng) hoặc Ctrl+Enter (ô nhiều dòng) = bấm nút chính.
+     Đang gửi thì khoá nút để không gửi 2 lần. */
+  let form = null;
+
+  function formDialog(options) {
+    form = {
+      opts: Object.assign({ okLabel: 'Xác nhận', tone: 'primary', size: '' }, options),
+      step: 'edit',
+      values: null,
+      busy: false
+    };
+    const { opts } = form;
+    $('formTitle').textContent = opts.title || '';
+    $('formSub').textContent = opts.sub || '';
+    $('formPanel').className = 'pu-modal__panel' + (opts.size ? ` pu-modal__panel--${opts.size}` : '');
+    const box = $('formBody');
+    box.innerHTML = `
+      <div id="formFields" class="pu-stack">${opts.body || ''}</div>
+      <div id="formReview" class="pu-stack hidden"></div>
+      <p id="formError" class="pu-info pu-info--danger pu-form-error hidden" role="alert"></p>`;
+    paintForm();
+    openModal('formModal');
+    if (typeof opts.init === 'function') opts.init(box);
+    setTimeout(() => {
+      const first = box.querySelector('[data-autofocus], input:not([type="hidden"]):not([disabled]), textarea:not([disabled])');
+      if (first && isModalOpen('formModal')) first.focus();
+    }, 60);
+  }
+
+  function paintForm() {
+    if (!form) return;
+    const { opts, step, busy } = form;
+    const reviewing = step === 'review';
+    const finalStep = reviewing || typeof opts.review !== 'function';
+    // okLabel / tone có thể là hàm (values) → giá trị, VD nút "Trừ 50.000đ" màu đỏ
+    const pick = v => (typeof v === 'function' ? v(form.values || {}) : v);
+    $('formFields').classList.toggle('hidden', reviewing);
+    $('formReview').classList.toggle('hidden', !reviewing);
+
+    const ok = $('formOk');
+    ok.disabled = busy;
+    ok.className = `pu-btn pu-btn--${finalStep ? pick(opts.tone) : 'primary'}${busy ? ' is-loading' : ''}`;
+    ok.innerHTML = busy
+      ? '<span class="material-symbols-outlined">progress_activity</span> Đang xử lý…'
+      : (finalStep ? esc(pick(opts.okLabel)) : 'Tiếp tục <span class="material-symbols-outlined">arrow_forward</span>');
+
+    const back = $('formBack');
+    back.disabled = busy;
+    back.textContent = reviewing ? 'Quay lại sửa' : 'Huỷ';
+  }
+
+  function formError(message, field) {
+    const box = $('formError');
+    if (!box) return;
+    box.textContent = message || '';
+    box.classList.toggle('hidden', !message);
+    $('formBody').querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+    if (field) {
+      field.classList.add('is-invalid');
+      field.focus();
+    }
+  }
+
+  async function formSubmit() {
+    if (!form || form.busy || !isModalOpen('formModal')) return;
+    const current = form;
+    const { opts } = current;
+
+    if (current.step === 'edit') {
+      const result = typeof opts.validate === 'function' ? opts.validate($('formBody')) : { values: {} };
+      if (!result || result.error) {
+        formError((result && result.error) || 'Dữ liệu chưa hợp lệ.', result && result.field);
+        return;
+      }
+      formError('');
+      current.values = result.values || {};
+      if (typeof opts.review === 'function') {
+        $('formReview').innerHTML = opts.review(current.values);
+        current.step = 'review';
+        paintForm();
+        $('formOk').focus();
+        return;
+      }
+    }
+
+    current.busy = true;
+    paintForm();
+    try {
+      await opts.submit(current.values);
+      if (form === current) closeModal('formModal');
+    } catch (e) {
+      const message = (e && e.message) || 'Thao tác thất bại, vui lòng thử lại.';
+      if (form === current && isModalOpen('formModal')) {
+        current.busy = false;
+        current.step = 'edit';   // quay về bước nhập, giữ nguyên dữ liệu đã gõ để sửa
+        paintForm();
+        formError(message);
+      } else {
+        toast(message, 'error');
+      }
+    }
+  }
+
+  function formBack() {
+    if (!form || form.busy) return;
+    if (form.step === 'review') {
+      form.step = 'edit';
+      paintForm();
+      return;
+    }
+    closeForm();
+  }
+
+  function bindFormDialog() {
+    const box = $('formBody');
+    if (!box) return;
+    $('formOk').addEventListener('click', formSubmit);
+    $('formBack').addEventListener('click', formBack);
+    box.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      const tag = e.target && e.target.tagName;
+      if (tag === 'TEXTAREA' ? (e.ctrlKey || e.metaKey) : tag === 'INPUT') {
+        e.preventDefault();
+        formSubmit();
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindFormDialog);
+  else bindFormDialog();
+
+  // Khung thông báo trong hộp thoại. html phải đã esc phần dữ liệu người dùng.
+  function infoBox(tone, icon, html) {
+    const cls = tone && tone !== 'info' ? ` pu-info--${tone}` : '';
+    return `<div class="pu-info${cls}"><span class="material-symbols-outlined">${icon || 'info'}</span><span>${html}</span></div>`;
+  }
+
+  // Bộ đếm "12/500" cho ô nhập nhiều dòng; trả về hàm cập nhật để gọi khi gán giá trị bằng code
+  function bindCounter(field, counter, max) {
+    const update = () => {
+      if (!field || !counter) return;
+      const n = field.value.length;
+      counter.textContent = `${n}/${max}`;
+      counter.classList.toggle('is-over', n > max);
+    };
+    if (field) field.addEventListener('input', update);
+    update();
+    return update;
   }
 
   /* ------------------------- ĐANG TẢI / DỮ LIỆU RỖNG ------------------------ */
@@ -410,12 +742,13 @@ PU.ui = (function () {
   }
 
   return {
-    fmt, fmtNum, fmtPct, parseDate, fmtDate, fmtDay, duration,
-    esc, normalize, initials, debounce,
+    fmt, fmtNum, fmtPct, fmtSigned, moneyTone, parseMoney, readMoney, parseDate, fmtDate, fmtDay, duration,
+    esc, cleanText, normalize, initials, debounce, uuid, infoBox, bindCounter,
     statusBadge, statusLabel, roleBadge, actionBadge,
-    thumb, thumbInner, avatar, imgFail, resolveMediaUrl, historyList, renderPager,
-    toast, openModal, closeModal, closeAllModals, isModalOpen, anyModalOpen,
-    confirmDialog, askNote,
+    depositBadge, paymentBadge, txTypeLabel,
+    thumb, thumbInner, avatar, imgFail, resolveMediaUrl, safeMediaUrl, historyList, renderPager,
+    toast, copy, copyBtn, openModal, closeModal, closeAllModals, closeTopModal, isModalOpen, anyModalOpen,
+    confirmDialog, askNote, formDialog, formError, closeForm,
     skeleton, skeletonRows, emptyRow, emptyState,
     toggleSidebar, closeSidebar, setBadge
   };
