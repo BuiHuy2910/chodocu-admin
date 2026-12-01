@@ -28,6 +28,7 @@ const JS_FILES = [
   'js/modules/pending.js',
   'js/modules/products.js',
   'js/modules/orders.js',
+  'js/modules/deposits.js',
   'js/modules/financial.js',
   'js/modules/users.js',
   'js/modules/reports.js',
