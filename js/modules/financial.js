@@ -169,6 +169,15 @@ PU.modules.financial = (function () {
     const badge = $('feeStatusBadge');
     badge.textContent = enabled ? 'Đang thu phí' : 'Miễn phí sàn';
     badge.className = `pu-badge ${enabled ? 'pu-badge--ok' : 'pu-badge--neutral'}`;
+
+    const sw = $('feeSwitch');
+    if (!sw) return;
+    sw.classList.toggle('is-on', enabled);
+    sw.setAttribute('aria-checked', String(enabled));
+    setText('feeSwitchText', enabled ? 'Đang thu phí' : 'Đang miễn phí sàn');
+    setText('feeSwitchHint', enabled
+      ? 'Gạt tắt = miễn phí sàn cho đơn tạo mới (đơn đã tạo giữ phí đã chốt).'
+      : 'Đơn tạo mới đang được miễn phí sàn. Gạt bật để thu phí trở lại (đơn đã tạo giữ phí đã chốt).');
   }
 
   // Cách tính đã áp cho một mức giá: tên bậc phí (hoặc tỷ lệ cơ bản) + tỷ lệ
@@ -394,9 +403,18 @@ PU.modules.financial = (function () {
     putSetting('platform_fee_rate', String(tidy(percent / 100)));
   }
 
-  function toggleFee() {
+  // Công tắc đổi ngay khi lưu xong (không đợi tải lại cả trang tài chính); khoá trong lúc đang lưu để khỏi bấm đúp
+  async function toggleFee() {
+    const sw = $('feeSwitch');
+    if (sw && sw.disabled) return;
     const enable = !(financial && financial.feeEnabled !== false);
-    putSetting('fee_enabled', String(enable), enable ? 'Đã bật thu phí sàn.' : 'Đã tắt thu phí — miễn phí sàn.');
+    if (sw) sw.disabled = true;
+    const ok = await putSetting('fee_enabled', String(enable), enable ? 'Đã bật thu phí sàn.' : 'Đã tắt thu phí — miễn phí sàn.');
+    if (sw) sw.disabled = false;
+    if (ok) {
+      if (financial) financial.feeEnabled = enable;
+      showFeeStatus(enable);
+    }
   }
 
   async function putSetting(key, value, successMessage) {
@@ -406,8 +424,10 @@ PU.modules.financial = (function () {
       // Ngưỡng đăng bài hiện ở mục Ví (huy hiệu "Đủ điều kiện"), cài đặt hiện ở mục Cài đặt
       PU.router.invalidate('settings', 'wallets');
       load();
+      return true;
     } catch (e) {
       ui.toast(e.message, 'error');
+      return false;
     }
   }
 

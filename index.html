@@ -32,7 +32,7 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="dist/admin.min.css?v=6505ed20a6" />
+  <link rel="stylesheet" href="dist/admin.min.css?v=4a3f21fb2f" />
 
   <!-- Nạp font chữ & biểu tượng bất đồng bộ (không chặn First Contentful Paint) -->
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" />
@@ -576,11 +576,14 @@
                 <p class="pu-hint">Hiện tại: <b id="curMinPost">—</b> · tin tặng miễn phí và nhân sự được miễn, 0 = tắt</p>
               </div>
               <div>
-                <span class="t-label pu-label">Trạng thái thu phí</span>
-                <button class="pu-btn pu-btn--warn pu-btn--block" onclick="PU.financial.toggleFee()">
-                  <span class="material-symbols-outlined">toggle_on</span> Bật / Tắt thu phí
-                </button>
-                <p class="pu-hint">Tắt = miễn phí sàn cho đơn tạo mới (đơn đã tạo giữ phí đã chốt).</p>
+                <span id="feeSwitchLabel" class="t-label pu-label">Trạng thái thu phí</span>
+                <div class="pu-switch-row">
+                  <button id="feeSwitch" type="button" class="pu-switch is-on" role="switch" aria-checked="true" aria-labelledby="feeSwitchLabel feeSwitchText" onclick="PU.financial.toggleFee()">
+                    <span class="pu-switch__knob"></span>
+                  </button>
+                  <span id="feeSwitchText" class="pu-switch__text">Đang thu phí</span>
+                </div>
+                <p id="feeSwitchHint" class="pu-hint">Gạt tắt = miễn phí sàn cho đơn tạo mới (đơn đã tạo giữ phí đã chốt).</p>
               </div>
             </div>
 
@@ -1167,8 +1170,8 @@
 <div id="toasts" class="pu-toasts" aria-live="polite"></div>
 
 <!-- ============================ SCRIPT ============================
-     Toàn bộ file JS trong js/ (danh sách ở scripts/build.js) được gộp thành 1 bundle duy nhất (dist/app.min.js?v=792f2cc569)
+     Toàn bộ file JS trong js/ (danh sách ở scripts/build.js) được gộp thành 1 bundle duy nhất (dist/app.min.js?v=bab27ba682)
      bằng lệnh: node scripts/build.js (giảm từ 18 HTTP request xuống 1 request trên VPS). -->
-<script defer src="dist/app.min.js?v=792f2cc569"></script>
+<script defer src="dist/app.min.js?v=bab27ba682"></script>
 </body>
 </html>

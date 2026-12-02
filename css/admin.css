@@ -356,6 +356,31 @@ button:focus-visible, select:focus-visible, input[type="checkbox"]:focus-visible
 }
 .pu-checkbox { width: 16px; height: 16px; margin: 0; accent-color: var(--emerald); cursor: pointer; }
 
+/* Công tắc bật / tắt: màu + vị trí núm cho biết trạng thái hiện tại (aria-checked đi kèm cho trình đọc màn hình) */
+.pu-switch-row { display: flex; align-items: center; gap: 10px; height: 36px; }
+.pu-switch {
+  position: relative; flex: none;
+  width: 44px; height: 24px; padding: 0;
+  border: 0; border-radius: var(--r-full);
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: background .18s, opacity .14s;
+}
+.pu-switch__knob {
+  position: absolute; top: 3px; left: 3px;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, .25);
+  transition: transform .18s;
+}
+.pu-switch.is-on { background: var(--emerald); }
+.pu-switch.is-on .pu-switch__knob { transform: translateX(20px); }
+.pu-switch:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(11, 107, 74, .25); }
+.pu-switch:disabled { opacity: .55; cursor: progress; }
+.pu-switch__text { font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.pu-switch.is-on + .pu-switch__text { color: var(--emerald); }
+
 .pu-stack { display: grid; gap: 16px; }
 .pu-inline { display: flex; gap: 8px; align-items: center; }
 .pu-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-left: auto; }
