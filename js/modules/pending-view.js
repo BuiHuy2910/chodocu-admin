@@ -14,6 +14,7 @@ PU.pendingView = (function () {
   // opts: { active, checked, skipped, issues }
   function queueRow(p, opts) {
     const id = Number(p.id);
+    const where = product.location(p);
     const classes = ['pu-queue__item', opts.active && 'is-active', opts.checked && 'is-checked',
       opts.skipped && 'is-skipped'].filter(Boolean).join(' ');
     return `
@@ -30,7 +31,7 @@ PU.pendingView = (function () {
             <span class="truncate">${esc(product.seller(p).fullName || '—')}</span>
           </div>
           <div class="pu-queue__line">
-            <span class="truncate">${esc(product.school(p) || '—')}</span>
+            <span class="truncate" title="${esc(where)}">${esc(where || '—')}</span>
             ${waitTag(product.waiting(p))}
           </div>
         </div>
@@ -169,7 +170,7 @@ PU.pendingView = (function () {
         ${item('Danh mục', product.category(p))}
         ${item('Tình trạng', [product.condition(p), p.conditionNote].filter(Boolean).join(' — '))}
         ${item('Điểm hẹn giao dịch', p.pickupSpot)}
-        ${item('Trường', p.universityName || product.school(p))}
+        ${item('Khu vực', product.location(p))}
         ${item('Lý do pass', p.passReason)}
         ${item('Ngày đăng', ui.fmtDate(product.createdAt(p) || p.createdAt))}
       </div>`;

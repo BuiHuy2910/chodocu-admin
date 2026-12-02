@@ -11,13 +11,13 @@ PU.router = (function () {
 
   const SECTIONS = {
     dashboard: ['Tổng quan', 'Bảng điều khiển Chợ Đồ Cũ'],
-    pending:   ['Duyệt bài đăng', 'Hàng chờ phê duyệt từ sinh viên'],
+    pending:   ['Duyệt bài đăng', 'Hàng chờ phê duyệt từ người dùng'],
     products:  ['Sản phẩm', 'Toàn bộ sản phẩm trên sàn'],
     orders:    ['Đơn hàng', 'Hai bên tự thanh toán trực tiếp · sàn chỉ thu phí sàn từ ví người bán'],
     wallets:   ['Ví người dùng', 'Ví trả trước: số dư, phí sàn đang giữ, nạp / trừ thủ công và doanh thu sàn'],
     deposits:  ['Nạp tiền VietQR', 'Đối chiếu sao kê ngân hàng rồi cộng tiền vào ví'],
     financial: ['Tài chính & phí sàn', 'Doanh thu, cách tính phí sàn và bậc phí'],
-    users:     ['Người dùng', 'Quản lý tài khoản sinh viên'],
+    users:     ['Người dùng', 'Quản lý tài khoản người dùng'],
     reports:   ['Báo cáo vi phạm', 'Xem xét và xử lý báo cáo'],
     settings:  ['Cài đặt hệ thống', 'Cấu hình toàn hệ thống']
   };

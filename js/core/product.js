@@ -20,9 +20,10 @@ PU.product = (function () {
     return p.categoryName || (p.category && p.category.name) || '';
   }
 
-  // Tên viết tắt của trường (dùng cho bộ lọc); thiếu thì dùng tên đầy đủ
-  function school(p) {
-    return p.universityShortName || p.universityName || '';
+  // Khu vực "Phường X, Tỉnh Y" từ wardName + provinceName (dùng chung cho tin đăng, người dùng, ví).
+  // Dữ liệu cũ có thể chỉ có tỉnh / thành, hoặc chưa có khu vực nào → trả về chuỗi rỗng.
+  function location(p) {
+    return [p.wardName, p.provinceName].filter(Boolean).join(', ');
   }
 
   function seller(p) {
@@ -51,5 +52,5 @@ PU.product = (function () {
     return { label: 'chờ ' + ui.duration(ms), late: ms > DAY_MS };
   }
 
-  return { images, category, school, seller, condition, createdAt, isApproved, waiting };
+  return { images, category, location, seller, condition, createdAt, isApproved, waiting };
 })();

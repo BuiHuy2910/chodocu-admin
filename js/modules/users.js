@@ -8,13 +8,14 @@ PU.modules.users = (function () {
   const http = PU.http;
   const ui = PU.ui;
   const cfg = PU.config;
+  const product = PU.product;
   const esc = ui.esc;
   const $ = id => document.getElementById(id);
 
-  const COLUMNS = 9;
+  const COLUMNS = 8;
 
   const ROLE_LABELS = {
-    STUDENT: 'Sinh viên',
+    STUDENT: 'Người dùng',
     MODERATOR: 'Kiểm duyệt viên',
     ADMIN: 'Quản trị viên'
   };
@@ -83,8 +84,7 @@ PU.modules.users = (function () {
       <tr class="${u.active === false ? 'is-muted' : ''}">
         <td>${userCell(u)}</td>
         <td class="t-caption">${esc(u.email || '—')}</td>
-        <td class="mono t-caption">${esc(u.studentId || '—')}</td>
-        <td class="t-body">${esc(u.universityShortName || u.universityName || '—')}</td>
+        <td class="t-body">${esc(product.location(u) || '—')}</td>
         <td>${ui.roleBadge(u.role)}</td>
         <td class="t-caption">${esc(ui.fmtDay(u.createdAt))}</td>
         <td class="is-right t-body">${u.rating != null ? Number(u.rating).toFixed(1) : '—'}</td>
@@ -148,7 +148,7 @@ PU.modules.users = (function () {
     const role = select.value;
     select.value = '';
     if (!role) return;
-    ui.confirmDialog('Đổi vai trò?', `Người dùng này sẽ trở thành ${ROLE_LABELS[role] || role}.`,
+    ui.confirmDialog('Đổi vai trò?', `Vai trò của người dùng này sẽ đổi thành ${ROLE_LABELS[role] || role}.`,
       () => send(`/admin/users/${id}/role`, { role }, 'Đã cập nhật vai trò.'),
       { okLabel: 'Đổi vai trò', tone: 'primary' });
   }

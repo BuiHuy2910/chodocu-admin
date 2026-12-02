@@ -16,6 +16,7 @@ PU.modules.wallets = (function () {
   const http = PU.http;
   const ui = PU.ui;
   const cfg = PU.config;
+  const product = PU.product;
   const esc = ui.esc;
   const $ = id => document.getElementById(id);
 
@@ -255,6 +256,7 @@ PU.modules.wallets = (function () {
     const id = Number(w.userId);
     const locked = w.active === false ? ' <span class="pu-badge pu-badge--danger">Đã khoá</span>' : '';
     const contact = [w.email, w.phone].filter(Boolean).join(' · ');
+    const where = product.location(w);
     return `
       <tr class="${w.active === false ? 'is-muted' : ''}">
         <td>
@@ -266,7 +268,7 @@ PU.modules.wallets = (function () {
             </div>
           </div>
         </td>
-        <td><div class="pu-stack-xs">${ui.roleBadge(w.role)}<span class="pu-sub">${esc(w.universityShortName || '')}</span></div></td>
+        <td><div class="pu-stack-xs">${ui.roleBadge(w.role)}<div class="pu-clip"><span class="pu-sub" title="${esc(where)}">${esc(where)}</span></div></div></td>
         <td class="is-right mono strong">${ui.fmt(w.balance)}</td>
         <td class="is-right mono ${num(w.lockedBalance) > 0 ? 'text-warn' : 'muted'}">${ui.fmt(w.lockedBalance)}</td>
         <td class="is-right mono">${ui.fmt(w.totalBalance)}</td>
@@ -370,7 +372,7 @@ PU.modules.wallets = (function () {
   function paintDetail(w, partial) {
     $('walletModalTitle').textContent = w ? (w.fullName || w.email || `Tài khoản #${w.userId}`) : 'Chi tiết ví';
     $('walletModalSub').textContent = w
-      ? [w.email, w.phone, w.universityShortName, `#${w.userId}`].filter(Boolean).join(' · ')
+      ? [w.email, w.phone, product.location(w), `#${w.userId}`].filter(Boolean).join(' · ')
       : 'Đang tải…';
     const box = $('walletSummary');
     if (!w) {

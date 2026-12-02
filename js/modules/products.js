@@ -102,7 +102,7 @@ PU.modules.products = (function () {
   }
 
   function titleCell(p) {
-    const tags = [p.isFree && 'Miễn phí', p.isUrgent && 'Tin gấp', product.school(p)].filter(Boolean).join(' · ');
+    const tags = [p.isFree && 'Miễn phí', p.isUrgent && 'Tin gấp', product.location(p)].filter(Boolean).join(' · ');
     const reason = p.status === 'REJECTED' && p.rejectReason
       ? `<div class="pu-cell-prod__reason" title="${esc(p.rejectReason)}">Lý do: ${esc(p.rejectReason)}</div>`
       : '';
@@ -270,7 +270,7 @@ PU.modules.products = (function () {
         ${item('Email người bán', seller.email)}
         ${item('Danh mục', product.category(p))}
         ${item('Tình trạng', product.condition(p))}
-        ${item('Trường', p.universityName || product.school(p))}
+        ${item('Khu vực', product.location(p))}
         ${item('Điểm hẹn giao dịch', p.pickupSpot)}
         ${item('Lý do pass', p.passReason)}
         ${item('Ngày đăng', ui.fmtDate(product.createdAt(p) || p.createdAt))}

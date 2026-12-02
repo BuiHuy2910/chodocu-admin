@@ -182,7 +182,7 @@ PU.ui = (function () {
   const ROLE_MAP = {
     ADMIN:     ['Admin', 'danger'],
     MODERATOR: ['Moderator', 'violet'],
-    STUDENT:   ['Sinh viên', 'ok']
+    STUDENT:   ['Người dùng', 'ok']
   };
 
   const ACTION_MAP = {

@@ -10,6 +10,9 @@ PU.modules.dashboard = (function () {
 
   const CHART_CDN = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js';
   const PALETTE = ['#0B6B4A', '#B4530A', '#0D5C8C', '#5B3E96', '#B42318', '#6B7A5E', '#8A6D3B', '#4F6B82'];
+  // Có thể tới 34 tỉnh / thành: chỉ vẽ chừng này nơi nhiều tin nhất, phần còn lại gộp thành cột "Khác"
+  // (tối đa TOP_PROVINCES + 1 cột) để nhãn luôn đọc được trong khung 240px.
+  const TOP_PROVINCES = 10;
   const charts = {};
   let latestStats = null;
   let chartPromise = null;
@@ -97,7 +100,7 @@ PU.modules.dashboard = (function () {
       return;
     }
     drawChart('chartCategory', categoryChart(stats.productsByCategory || {}));
-    drawChart('chartUniversity', universityChart(stats.productsByUniversity || {}));
+    drawChart('chartProvince', provinceChart(stats.productsByProvince || {}));
   }
 
   function drawChart(canvasId, config) {
@@ -125,20 +128,33 @@ PU.modules.dashboard = (function () {
     };
   }
 
-  function universityChart(data) {
+  // [[tên, số tin]] giảm dần theo số tin; nhiều hơn TOP_PROVINCES + 1 nơi thì gộp phần đuôi thành "Khác"
+  function topProvinces(data) {
+    const rows = Object.keys(data)
+      .map(name => [name, Number(data[name]) || 0])
+      .sort((a, b) => b[1] - a[1]);
+    if (rows.length <= TOP_PROVINCES + 1) return rows;
+    const rest = rows.slice(TOP_PROVINCES).reduce((sum, row) => sum + row[1], 0);
+    return rows.slice(0, TOP_PROVINCES).concat([['Khác', rest]]);
+  }
+
+  // Cột ngang: tên tỉnh / thành nằm bên trái, không bị xoay nghiêng như cột đứng
+  function provinceChart(data) {
+    const rows = topProvinces(data);
     return {
       type: 'bar',
       data: {
-        labels: Object.keys(data),
-        datasets: [{ label: 'Tin đăng', data: Object.values(data), backgroundColor: '#0B6B4ACC', borderRadius: 6, maxBarThickness: 34 }]
+        labels: rows.map(row => row[0]),
+        datasets: [{ label: 'Tin đăng', data: rows.map(row => row[1]), backgroundColor: '#0B6B4ACC', borderRadius: 6, maxBarThickness: 34 }]
       },
       options: {
+        indexAxis: 'y',
         animation: false,
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: '#F1F2F4' } },
-          x: { ticks: { font: { size: 11 } }, grid: { display: false } }
+          x: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: '#F1F2F4' } },
+          y: { ticks: { autoSkip: false, font: { size: 11 } }, grid: { display: false } }
         }
       }
     };

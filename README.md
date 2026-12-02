@@ -1,6 +1,6 @@
 # Chợ Đồ Cũ Admin — v3.1
 
-Trang quản trị (static, không cần build) cho **Chợ Đồ Cũ** — chợ đồ cũ sinh viên, "Cũ người mới ta".
+Trang quản trị (static, không cần build) cho **Chợ Đồ Cũ** — chợ mua bán đồ cũ cho mọi người, "Cũ người mới ta".
 Dùng **REST API của backend Spring Boot** (`/api/**`).
 
 ## Chạy
@@ -44,12 +44,12 @@ chodocu-admin/
     │   ├── http.js            # fetch: gắn Bearer token, bóc ApiResponse{data}, chuẩn hoá lỗi, 401 → đăng xuất
     │   ├── ui.js              # định dạng / đọc số tiền, badge, ảnh/avatar, toast, modal, sao chép,
     │   │                      #   formDialog (hộp thoại nhập → xác nhận → gửi dùng cho mọi thao tác tiền)
-    │   ├── product.js         # đọc trường của tin đăng (ảnh, danh mục, trường, người bán, thời gian chờ…)
+    │   ├── product.js         # đọc thông tin tin đăng (ảnh, danh mục, khu vực: phường / xã + tỉnh / thành, người bán, thời gian chờ…)
     │   ├── lightbox.js        # xem ảnh cỡ lớn (← → Esc)
     │   ├── auth.js            # đăng nhập / đăng xuất / khôi phục phiên (GET /auth/me), ẩn mục theo vai trò
     │   └── router.js          # chuyển section + gọi hàm load() của module
     └── modules/
-        ├── dashboard.js       # KPI + 2 biểu đồ Chart.js
+        ├── dashboard.js       # KPI + 2 biểu đồ Chart.js (theo danh mục, theo tỉnh / thành)
         ├── pending.js         # Duyệt bài: trạng thái, tải dữ liệu, duyệt / từ chối / hàng loạt, phím tắt
         ├── pending-view.js    # Duyệt bài: chỉ dựng HTML (hàng chờ, cột chi tiết, thẻ người bán…)
         ├── pending-checks.js  # Duyệt bài: kiểm tra tự động (thiếu ảnh, giá lạ, SĐT trong mô tả, tin trùng…)
@@ -58,7 +58,7 @@ chodocu-admin/
         ├── wallets.js         # ví trả trước của người dùng, nạp / trừ tiền thủ công, ví doanh thu sàn, đối soát
         ├── deposits.js        # duyệt / từ chối lệnh nạp VietQR
         ├── financial.js       # phí sàn (người bán trả), bậc phí, thử tính phí, số dư tối thiểu để đăng bài, giao dịch
-        ├── users.js           # khoá / mở khoá tài khoản, đổi vai trò
+        ├── users.js           # danh sách người dùng (kèm khu vực), khoá / mở khoá tài khoản, đổi vai trò
         ├── reports.js         # xử lý báo cáo vi phạm
         └── settings.js        # platform_settings: gom nhóm, ô nhập theo kiểu (công tắc / tiền / % / số + đơn vị), tìm kiếm, Lưu chỉ sáng khi có thay đổi, ẩn khoá đã bỏ
 ```
@@ -113,10 +113,25 @@ Backend lưu giờ UTC. API trả hai dạng: `createdAt` dễ đọc (đã đ�
 ví dụ `16/11/2026 21:03`) và `createdAtIso` chuẩn ISO có `Z` (ví dụ `2026-11-16T14:03:15Z`).
 `PU.ui.parseDate()` đọc được cả hai; trang ưu tiên `createdAtIso` để tính "chờ bao lâu".
 
+## Khu vực (Tỉnh / Thành phố → Phường / Xã)
+
+Tin đăng, người dùng và ví mang khu vực hai cấp theo đơn vị hành chính từ 1/7/2025 (không còn cấp quận / huyện):
+`provinceName` (VD `Hà Nội`, `TP. Hồ Chí Minh`) và `wardName` (VD `Phường Ba Đình`, `Xã Ba Vì`).
+`PU.product.location(x)` ghép thành `Phường Ba Đình, Hà Nội`; dữ liệu cũ chưa có phường / xã thì chỉ hiện
+tỉnh / thành, chưa có gì thì hiện `—`.
+
+- **Duyệt bài đăng**: hàng chờ hiện khu vực của tin, chi tiết có ô **Khu vực**; bộ lọc **Tất cả tỉnh / thành**
+  gửi `province` (tên tỉnh), danh sách lựa chọn lấy từ mảng `provinces` trong phản hồi `pending-queue`.
+- **Sản phẩm**: ô **Khu vực** trong chi tiết tin. **Điểm hẹn giao dịch** là văn bản tự do, không bắt buộc
+  (để trống hiện `—`).
+- **Người dùng**: cột **Khu vực**. **Ví người dùng**: khu vực hiện dưới nhãn vai trò và trong hộp chi tiết ví.
+- **Tổng quan**: biểu đồ **Phân bố theo tỉnh / thành** (`productsByProvince`) vẽ cột ngang cho 10 nơi nhiều tin nhất,
+  phần còn lại gộp vào cột **Khác**.
+
 ## Duyệt bài đăng
 
 - **Hàng chờ** (trái): tin đăng trước được duyệt trước. Có tìm kiếm (không phân biệt dấu),
-  lọc danh mục / trường, sắp xếp (cũ nhất, cần chú ý trước, mới nhất, theo giá),
+  lọc danh mục / tỉnh thành, sắp xếp (cũ nhất, cần chú ý trước, mới nhất, theo giá),
   nút Tải lại và tuỳ chọn **Tự làm mới** mỗi 60 giây.
 - **Chi tiết** (phải): ảnh (bấm để phóng to), giá, kết quả **kiểm tra tự động**, thông tin tin,
   mô tả, thẻ người bán (số tin đã duyệt / bị từ chối / đang chờ) và lịch sử kiểm duyệt.
@@ -194,7 +209,7 @@ Trong hộp: `Enter` (ô một dòng) hoặc `Ctrl` + `Enter` (ô nhiều dòng)
 |---|---|
 | Auth | `POST /auth/login`, `GET /auth/me` (khôi phục phiên khi tải lại trang) |
 | Thống kê | `GET /admin/stats` (tổng hợp SQL + số báo cáo chờ + tổng phí sàn cho Admin) |
-| Hàng chờ duyệt | `GET /admin/products/pending-queue?page=&size=&keyword=&category=&school=&sort=` (gộp tin chờ + thống kê người bán + lịch sử trong 1 request) |
+| Hàng chờ duyệt | `GET /admin/products/pending-queue?page=&size=&keyword=&category=&province=&sort=` (gộp tin chờ + thống kê người bán + lịch sử trong 1 request; `province` = tên tỉnh / thành, khớp chính xác) |
 | Sản phẩm | `GET /admin/products?page=&size=&status=&keyword=`, `GET /admin/products/{id}`, `DELETE /admin/products/{id}` (chỉ Admin), `PUT /admin/products/{id}/hide?hidden=true\|false` |
 | Kiểm duyệt | `PUT /admin/products/{id}/approve`, `PUT /admin/products/{id}/reject` `{reason}` |
 | Hàng loạt | `PUT /admin/products/bulk-approve` `{ids}`, `PUT /admin/products/bulk-reject` `{ids, reason}` → `{processed, skipped}` |

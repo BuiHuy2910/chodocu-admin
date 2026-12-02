@@ -57,7 +57,7 @@
           <div class="pu-login__tag">TRANG QUẢN TRỊ</div>
         </div>
       </div>
-      <h1 class="pu-login__headline">Quản trị toàn bộ hoạt động chợ đồ cũ sinh viên</h1>
+      <h1 class="pu-login__headline">Quản trị toàn bộ hoạt động chợ đồ cũ</h1>
       <p class="pu-login__desc">Duyệt bài đăng, theo dõi đơn hàng, cấu hình phí sàn theo bậc và quản lý người dùng trong một màn hình duy nhất.</p>
 
       <div class="pu-login__points">
@@ -193,7 +193,7 @@
         <div class="pu-kpis">
           <div class="pu-kpi pu-kpi--info">
             <div class="pu-kpi__icon"><span class="material-symbols-outlined">group</span></div>
-            <div><div class="pu-kpi__value" id="stat-students">—</div><div class="pu-kpi__label">Sinh viên</div></div>
+            <div><div class="pu-kpi__value" id="stat-students">—</div><div class="pu-kpi__label">Người dùng</div></div>
           </div>
           <div class="pu-kpi pu-kpi--brand">
             <div class="pu-kpi__icon"><span class="material-symbols-outlined">inventory_2</span></div>
@@ -245,11 +245,11 @@
           <div class="pu-card">
             <div class="pu-card__head pu-card__head--plain">
               <div>
-                <div class="pu-card__title">Phân bố theo trường / KTX</div>
+                <div class="pu-card__title">Phân bố theo tỉnh / thành</div>
                 <div class="pu-card__sub">Số lượng tin đăng mỗi khu vực</div>
               </div>
             </div>
-            <div class="pu-card__body"><div class="pu-chart-wrap"><canvas id="chartUniversity"></canvas></div></div>
+            <div class="pu-card__body"><div class="pu-chart-wrap"><canvas id="chartProvince"></canvas></div></div>
           </div>
         </div>
 
@@ -295,8 +295,8 @@
             <select id="pqCategory" class="pu-select" aria-label="Lọc theo danh mục" onchange="PU.pending.applyFilters()">
               <option value="">Tất cả danh mục</option>
             </select>
-            <select id="pqSchool" class="pu-select" aria-label="Lọc theo trường" onchange="PU.pending.applyFilters()">
-              <option value="">Tất cả trường</option>
+            <select id="pqProvince" class="pu-select" aria-label="Lọc theo tỉnh / thành" onchange="PU.pending.applyFilters()">
+              <option value="">Tất cả tỉnh / thành</option>
             </select>
             <select id="pqSort" class="pu-select" aria-label="Sắp xếp hàng chờ" onchange="PU.pending.applyFilters()">
               <option value="oldest">Cũ nhất trước</option>
@@ -395,7 +395,7 @@
       <section id="section-reports" class="pu-section">
         <div class="pu-card pu-card--flush">
           <div class="pu-card__head">
-            <div><div class="pu-card__title">Báo cáo vi phạm</div><div class="pu-card__sub">Xem xét và xử lý báo cáo từ sinh viên</div></div>
+            <div><div class="pu-card__title">Báo cáo vi phạm</div><div class="pu-card__sub">Xem xét và xử lý báo cáo từ người dùng</div></div>
             <div class="pu-toolbar">
               <div class="pu-search">
                 <span class="material-symbols-outlined">search</span>
@@ -842,11 +842,11 @@
             <div class="pu-toolbar">
               <div class="pu-search">
                 <span class="material-symbols-outlined">search</span>
-                <input id="userSearch" class="pu-input" placeholder="Tên, email, mã SV, SĐT…" aria-label="Tìm người dùng" oninput="PU.users.onSearch()" />
+                <input id="userSearch" class="pu-input" placeholder="Tên, email, SĐT…" aria-label="Tìm người dùng" oninput="PU.users.onSearch()" />
               </div>
               <select id="userRoleFilter" class="pu-select pu-select--auto" aria-label="Lọc theo vai trò" onchange="PU.users.onFilterChange()">
                 <option value="">Tất cả vai trò</option>
-                <option value="STUDENT">Sinh viên</option>
+                <option value="STUDENT">Người dùng</option>
                 <option value="MODERATOR">Moderator</option>
                 <option value="ADMIN">Admin</option>
               </select>
@@ -858,8 +858,7 @@
                 <tr>
                   <th>Người dùng</th>
                   <th>Email</th>
-                  <th>Mã SV</th>
-                  <th>Trường</th>
+                  <th>Khu vực</th>
                   <th>Vai trò</th>
                   <th>Tham gia</th>
                   <th class="is-right">Đánh giá</th>
@@ -1164,8 +1163,8 @@
 <div id="toasts" class="pu-toasts" aria-live="polite"></div>
 
 <!-- ============================ SCRIPT ============================
-     Toàn bộ file JS trong js/ (danh sách ở scripts/build.js) được gộp thành 1 bundle duy nhất (dist/app.min.js?v=ee8332a04f)
+     Toàn bộ file JS trong js/ (danh sách ở scripts/build.js) được gộp thành 1 bundle duy nhất (dist/app.min.js?v=20afce0594)
      bằng lệnh: node scripts/build.js (giảm từ 18 HTTP request xuống 1 request trên VPS). -->
-<script defer src="dist/app.min.js?v=ee8332a04f"></script>
+<script defer src="dist/app.min.js?v=20afce0594"></script>
 </body>
 </html>

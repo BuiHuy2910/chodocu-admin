@@ -1,7 +1,7 @@
 /* =============================================================================
    Module: Duyệt bài đăng (hàng chờ PENDING) — phân trang + gộp 1 request duy nhất
    Tải 1 trang từ /admin/products/pending-queue kèm sẵn:
-     - danh mục & trường có trong hàng chờ
+     - danh mục & tỉnh / thành có trong hàng chờ
      - thống kê số tin của từng người bán
      - danh sách tiêu đề tin cùng người bán (để báo trùng)
      - lịch sử kiểm duyệt của các tin trong trang (di chuyển J/K 0 tốn request)
@@ -33,7 +33,7 @@ PU.modules.pending = (function () {
     totalPending: 0,
     queue: [],              // các tin của trang hiện tại
     categories: [],
-    schools: [],
+    provinces: [],
     sellerStats: new Map(), // sellerId → { total, approved, rejected, pending }
     siblings: new Map(),    // sellerId → [{ id, title, status }]
     issues: new Map(),      // productId → cảnh báo tự động
@@ -62,7 +62,7 @@ PU.modules.pending = (function () {
     return {
       keyword: ($('pqSearch') && $('pqSearch').value.trim()) || '',
       category: ($('pqCategory') && $('pqCategory').value) || '',
-      school: ($('pqSchool') && $('pqSchool').value) || '',
+      province: ($('pqProvince') && $('pqProvince').value) || '',
       sort: ($('pqSort') && $('pqSort').value) || 'oldest'
     };
   }
@@ -72,7 +72,7 @@ PU.modules.pending = (function () {
     return '/admin/products/pending-queue' + http.query({
       keyword: f.keyword,
       category: f.category,
-      school: f.school,
+      province: f.province,
       sort: f.sort,
       page: state.page,
       size: state.size
@@ -139,7 +139,7 @@ PU.modules.pending = (function () {
     state.totalPages = pageObj.totalPages || 0;
     state.totalPending = payload && payload.totalPending != null ? payload.totalPending : state.totalElements;
     state.categories = (payload && payload.categories) || [];
-    state.schools = (payload && payload.schools) || [];
+    state.provinces = (payload && payload.provinces) || [];
 
     state.sellerStats.clear();
     if (payload && payload.sellerStats) {
@@ -251,14 +251,14 @@ PU.modules.pending = (function () {
   function clearFilters() {
     $('pqSearch').value = '';
     $('pqCategory').value = '';
-    $('pqSchool').value = '';
+    $('pqProvince').value = '';
     state.page = 0;
     load();
   }
 
   function fillFilterOptions() {
     fillSelect('pqCategory', state.categories, 'Tất cả danh mục');
-    fillSelect('pqSchool', state.schools, 'Tất cả trường');
+    fillSelect('pqProvince', state.provinces, 'Tất cả tỉnh / thành');
   }
 
   function fillSelect(id, values, allLabel) {
@@ -297,7 +297,7 @@ PU.modules.pending = (function () {
 
   function renderToolbar(items) {
     const f = readFilters();
-    const filtered = !!(f.keyword || f.category || f.school);
+    const filtered = !!(f.keyword || f.category || f.province);
     $('pqCount').textContent = !filtered
       ? `${ui.fmtNum(state.totalPending)} tin chờ duyệt`
       : `${ui.fmtNum(state.totalElements)}/${ui.fmtNum(state.totalPending)} tin khớp bộ lọc`;
@@ -348,7 +348,7 @@ PU.modules.pending = (function () {
 
   function queueHtml(items) {
     const f = readFilters();
-    const hasFilter = !!(f.keyword || f.category || f.school);
+    const hasFilter = !!(f.keyword || f.category || f.province);
     if (state.phase === 'error') return view.loadError(state.error);
     if (state.phase === 'loading' && !state.queue.length) return view.queueSkeleton();
     if (!state.totalPending && !items.length) return view.queueEmpty();
