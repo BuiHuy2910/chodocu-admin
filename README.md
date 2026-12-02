@@ -60,7 +60,7 @@ chodocu-admin/
         ├── financial.js       # phí sàn (người bán trả), bậc phí, thử tính phí, số dư tối thiểu để đăng bài, giao dịch
         ├── users.js           # khoá / mở khoá tài khoản, đổi vai trò
         ├── reports.js         # xử lý báo cáo vi phạm
-        └── settings.js        # platform_settings (kèm tên dễ đọc, ẩn khoá đã bỏ)
+        └── settings.js        # platform_settings: gom nhóm, ô nhập theo kiểu (công tắc / tiền / % / số + đơn vị), tìm kiếm, Lưu chỉ sáng khi có thay đổi, ẩn khoá đã bỏ
 ```
 
 ## Quy ước code
