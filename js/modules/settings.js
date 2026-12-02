@@ -11,7 +11,6 @@ PU.modules = PU.modules || {};
 PU.modules.settings = (function () {
   const http = PU.http;
   const ui = PU.ui;
-  const cfg = PU.config;
   const esc = ui.esc;
   const $ = id => document.getElementById(id);
   const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
@@ -215,44 +214,20 @@ PU.modules.settings = (function () {
   }
 
   async function load() {
-    $('connApi').textContent = cfg.API_BASE.startsWith('/') && typeof location !== 'undefined'
-      ? location.origin + cfg.API_BASE
-      : cfg.API_BASE;
-    $('connSupabase').textContent = cfg.SUPABASE_URL;
-
     const box = $('settingsList');
     const cached = http.peek('/admin/settings');
     if (cached) {
-      setConnectionStatus('ok');
       renderList(cached);
     } else if (!rendered) {
       // Đã có danh sách trên màn hình thì giữ nguyên trong lúc tải lại, tránh nháy và mất ô đang gõ
-      setConnectionStatus('pending');
       box.innerHTML = ui.skeleton(3);
     }
 
     try {
-      const settings = (await http.get('/admin/settings')) || [];
-      setConnectionStatus('ok');
-      renderList(settings);
+      renderList((await http.get('/admin/settings')) || []);
     } catch (e) {
-      setConnectionStatus('err');
       if (!cached && !rendered) box.innerHTML = ui.emptyState('Không tải được cài đặt', e.message, 'error');
-    }
-  }
-
-  function setConnectionStatus(mode) {
-    const status = $('connStatus');
-    if (!status) return;
-    if (mode === 'pending') {
-      status.textContent = 'Đang kiểm tra…';
-      status.className = 't-body';
-    } else if (mode === 'ok') {
-      status.textContent = 'Kết nối OK';
-      status.className = 't-body strong text-ok';
-    } else {
-      status.textContent = 'Không kết nối được';
-      status.className = 't-body strong text-danger';
+      else ui.toast(`Không làm mới được cài đặt: ${e.message}`, 'warn');
     }
   }
 
